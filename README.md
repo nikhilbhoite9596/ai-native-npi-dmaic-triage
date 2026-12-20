@@ -1,120 +1,50 @@
-# AI-Native Stamping DMAIC & NPI Agentic Triage
+# Stamping Expert v4: All-in-One Plant Multi-Agent OS & Continuous Learning Engine
 
-> **Live Interactive Demo:** [nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
+[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
+[![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B_Zero_Deps-22c55e?style=for-the-badge)](#quick-start)
 
-A zero-dependency Python 3.10+ reference implementation and browser Command Center demonstrating **parallel multi-agent operations triage** paired with **deterministic "Evals-Over-Roadmaps" governance gates** for high-volume hardware New Product Introduction (NPI) and stamping process engineering.
+An **AI-native, full-plant stamping engineering and NPI orchestration system** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Designed around an **Evals-Over-Roadmaps** architecture, it unifies all **5 stamping & post-processing line domains**, all **23 plant engineering/operations roles**, **11 reusable `SKILL.md` domain rulebooks**, **7 deterministic safety/governance gates**, and a **safety-gated infinite-loop continuous learning engine**.
 
-Designed as a public, non-proprietary portfolio artifact by **Nikhil Bhoite**, this repository translates Industrial Engineering, Statistical Process Control (one-sided `Ppu`, two-sided `Cp`/`Cpk`, Nelson Rule 3 stability checks), OEE/Takt commissioning analytics, and Stamping Tool & Die physics into verifiable guardrails for AI-assisted program management. All telemetry, press-line measurements, and supplier records are 100% synthetic.
+## Full-Plant Line Coverage
+- **Blanking Line:** Coil uncoiler tension, 11-roll precision leveler, servo roll feed, shear blade clearance (6-10% gauge), burr height (< 5% gauge), blank camber, and magnetic belt stackers.
+- **Tandem Press Line:** Destacker double-blank sensing, multi-zone hydraulic/nitrogen die cushions, crossbar/robotic inter-press automation, and Class-A outer-skin cosmetics (stoning, zebra-board, oil-canning).
+- **Transfer & Progressive Line:** Tri-axis servo transfer bars, crank-angle collision interlocks, one-sided `Ppu` thinning + Nelson Rules 2 & 3, and homeline Takt vs. OEE separation.
+- **Hot Stamping (PHS) & Post-Processing 3D Laser Lines:** 22MnB5 AlSi austenitizing furnace (900-950 C, dew point -10 to +5 C), robotic transfer (< 7.0 s), water-cooled die quench (> 27 C/s for full martensite > 1,500 MPa / 46-52 HRC), and 5-axis 3D fiber laser trim/pierce (focal offset, kerf, HAZ micro-crack < 50 um).
 
-## Why "Evals Over Roadmaps"?
+## All 23 Plant Roles Orchestrated (`roles/registry.py` + `agents/`)
+| Specialist Agent | Plant Roles Represented | Core Skill |
+| :--- | :--- | :--- |
+| `spc_oee_agent.py` | Industrial Engineer, Production Engineer | `spc-nelson-eval` |
+| `tool_die_physics_agent.py` | Tool & Die Engineer, Process Engineer, Manufacturing Engineer | Line-Specific (`blanking`, `tandem`, `stamping-formability`, `hot-stamping-laser`) |
+| `equipment_controls_scada_agent.py` | Equipment Engineer, Controls Engineer, SCADA Engineer | `scada-controls-equipment` |
+| `materials_lab_agent.py` | Materials Engineer, Material Testing Lab Assistant | `machine-shop-cnc-materials` |
+| `machine_shop_cnc_agent.py` | Machine Shop Specialist, CNC Programmer | `machine-shop-cnc-materials` |
+| `quality_dimensional_vse_agent.py` | Quality Engineer, Dimensional Engineer, Vehicle Systems Engineer (VSE) | `npi-ppap-readiness` |
+| `logistics_warehouse_cranes_agent.py` | Warehouse Planner, Layout Optimizer, Inventory Control Specialist, Cranes Operations Specialist, Coil Grabber Specialist | `plant-logistics-cranes-planning` |
+| `planning_spares_agent.py` | Production Planner, Spares & Maintenance Planner | `plant-logistics-cranes-planning` |
+| `pfmea_safety_agent.py` | AIAG-VDA PFMEA Safety Gate (Severity 9-10 Hard Block) | `pfmea-rpn-gate` |
+| `capex_cost_agent.py` + `executive_opm_agent.py` | New Product Launch Executor & Orchestrator (NPI/OPM/EPM) | `npi-ppap-readiness` |
 
-In physical-world hardware launches, unverified AI recommendations cannot go straight to the factory floor. Traditional roadmaps assume linear human workflows; AI-native operations require **parallel specialist execution** bounded by **metric-aware deterministic evaluation gates**, **computed evidence confidence** (no hardcoded scores), and an immutable SHA-256 audit trail before any tooling rework, CapEx spend, or line release occurs.
+## Continuous Learning & Automated Self-Upgrade Loop (`learning/`)
+`learning/continuous_learner.py` runs an infinite-capable closed-loop Kaizen cycle:
+1. **Observe & Benchmark:** Evaluates all 5 line scenarios + adversarial red-team stress cases (crane overload, double-blank bypass, martensite loss, synthetic IP leaks).
+2. **Shadow Candidate Upgrade:** Proposes threshold/rule refinements in an isolated shadow policy.
+3. **Safety-Gated Promotion:** Auto-promotes **only if** safety pass rate = `100%`, IP-leak pass rate = `100%`, and zero benchmark regressions occur; otherwise auto-rolls back and logs to the SHA-256 hash-chained `learning/upgrade_ledger.jsonl`.
+4. **Automated 6-Hour Cloud Loop:** `.github/workflows/continuous_learning.yml` runs automatically on a cron schedule via GitHub Actions.
 
-## System Architecture
-
-```mermaid
-flowchart TD
-    S["Synthetic Stamping SPC / OEE Scenario"] --> P["Parallel Orchestrator (ThreadPoolExecutor)"]
-    P --> A1["Agent 1: SPC & OEE Telemetry"]
-    P --> A2["Agent 2: Tool & Die Formability"]
-    P --> A3["Agent 3: NPI & Supplier Risk"]
-    A1 --> C["Dynamic Evidence Confidence (n, signals, stability)"]
-    A1 --> A4["Agent 4: Executive Readout (Optional LLM Hook)"]
-    A2 --> A4
-    A3 --> A4
-    C --> A4
-    A4 --> G["GovernanceEngine: 5 Deterministic Eval Gates"]
-    G --> H["SHA-256 Chained Audit Log"]
-    H --> D1["AUTO_APPROVED"]
-    H --> D2["HUMAN_SIGNOFF"]
-    H --> D3["BLOCKED_BY_EVAL"]
-```
-
-## Metric-Aware Deterministic Eval Gates
-
-Every triage run is evaluated by `GovernanceEngine` against five explicit rules before a final disposition is issued:
-
-| Gate Name | Deterministic Rule | Triggered Status | Engineering Rationale |
-| :--- | :--- | :--- | :--- |
-| SPC Capability & Stability Gate | Dimensional CTQs: stable (no Nelson Rule 3 trend) and `Ppu`/`Cpk >= 1.33` | `HUMAN_REVIEW` | Prevents invalid `Cpk` claims on drifting processes (e.g., one-sided panel thinning) |
-| Takt & OEE Readiness Gate | Throughput CTQs: `Takt >= 95%` and `OEE >= 85%` | `HUMAN_REVIEW` | Evaluates press SPM by OEE/takt loss rather than misapplying dimensional `Cpk` |
-| Computed Confidence Threshold | Dynamic score from sample size `n`, signal completeness, and stability `>= 82%` | `BLOCKED` | Hard-stops automated decisions when sample size is small or key sign-offs are missing |
-| CapEx Spend Guardrail | Corrective cost `<= $15,000` | `HUMAN_REVIEW` | Routes tooling rework or vendor expedites above ceiling to OPM sign-off |
-| IP Boundary & Containment Gates | Synthetic boundary + zero restricted tokens + `>= 2` containment steps | `BLOCKED` | Protects proprietary data and ensures reversible containment before release |
-
-## Quickstart & CLI Usage
-
-Zero external dependencies (Python 3.10+ standard library only). Clone and run immediately:
-
+## Quick Start
 ```bash
-# Run all three synthetic stamping & NPI scenarios
+# 1. Run the 9-test automated adversarial & continuous-learning eval harness
+python3 -m unittest discover -s tests -v
+
+# 2. Run all 5 stamping & post-processing line scenarios across all 23 roles
 python3 dmaic_agentic_triage.py --scenario all
 
-# Run homeline commissioning with a higher CapEx auto-approve limit
-python3 dmaic_agentic_triage.py --scenario homeline_oee --capex-limit 25000
+# 3. List all 23 plant roles and line mappings
+python3 dmaic_agentic_triage.py --list-roles
 
-# Tighten the computed confidence floor and export a SHA-256 chained audit log
-python3 dmaic_agentic_triage.py --scenario transfer_split --confidence-gate 0.85 --export-audit audit_log.json
-
-# Emit machine-readable JSON for CI/CD or downstream dashboards
-python3 dmaic_agentic_triage.py --scenario all --json
+# 4. Run 3 continuous self-learning & upgrade cycles (or --infinite for 24/7 loop)
+python3 dmaic_agentic_triage.py --continuous --cycles 3
 ```
 
-### CLI Options
-
-| Flag | Default | Description |
-| :--- | :--- | :--- |
-| `--scenario` | `all` | Scenario to execute: `transfer_split`, `homeline_oee`, `supplier_bom`, or `all` |
-| `--confidence-gate` | `0.82` | Minimum computed confidence (`0.0`–`1.0`) required before hard block |
-| `--capex-limit` | `15000.0` | Maximum corrective spend in USD eligible for auto-approval |
-| `--cpk-floor` | `1.33` | Minimum `Ppu`/`Cpk` capability floor before quality sign-off is required |
-| `--export-audit` | `None` | File path to write the SHA-256 chained JSON audit log |
-| `--json` | `False` | Print structured JSON output to stdout instead of the formatted CLI brief |
-
-## Synthetic Scenarios & Verified Output
-
-Running `python3 dmaic_agentic_triage.py --scenario all` exercises all three governance dispositions out of the box:
-
-| Scenario Key | Engineering Domain | Primary Metric | Computed Conf | Disposition |
-| :--- | :--- | :--- | :--- | :--- |
-| `transfer_split` | Transfer Die Line 4 — Thinning/Split Drift | `Ppu = 0.24` (Nelson Rule 3 unstable; 4 UCL breaches) | `84.4%` (`n=12`) | `REQUIRES_HUMAN_SIGNOFF` |
-| `homeline_oee` | Tandem Press Commissioning — OEE Bottleneck | `Takt = 80.6%`, `OEE = 72.3%` (missing 3D sim sign-off) | `73.4%` (`n=12`) | `BLOCKED_BY_EVAL` |
-| `supplier_bom` | Tier-1 Progressive Die Insert #7 Post-EDM | `Cpk = 3.50` (30-pc CMM, 59 HRC, 88% blueing) | `100.0%` (`n=30`) | `AUTO_APPROVED` |
-
-### Excerpted Terminal Output (`transfer_split`)
-
-```text
-================================================================================
-SCENARIO   : Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)
-DISPOSITION: REQUIRES_HUMAN_SIGNOFF  |  COST: $12,400  |  CONF: 84.4% (n=0.40, sig=1.00, stab=0.88)
-AUDIT HASH : 9f7da4c096daee55  |  UTC: 2026-12-20T04:44:12+00:00
-================================================================================
-
-[PARALLEL 4-AGENT SHARDS]
-  - Agent 1 · SPC & OEE Telemetry (Measure / Data Ingest)
-    Analyzed 12 Max Panel Thinning samples (mean=20.192%, stdev=2.505%, Ppu=0.24; UNSTABLE (Nelson Rule 3 trend detected; Cpk invalid)). Spec breaches: 4 (L9, L10, L11, L12).
-  - Agent 2 · Tool & Die Formability (Analyze / Stamping Physics)
-    Correlated Station 3 Draw Bead thinning drift from L9 with incoming coil cert shift (YS +28 MPa, n-value 0.21 -> 0.18, r-bar -0.14), FLD margin down to 2.1%, cushion pressure +9.0%, and Grade-B viscosity drop (-14%); early draw-bead galling/pickup.
-  - Agent 3 · NPI & Supplier Risk (Improve / Schedule Mitigation)
-    Containment avoids ~36h line stoppage; backup coil supplier holds 48h buffer stock (net SOP slip: 0 days).
-  - Agent 4 · Executive Readout (Control / OPM Decision Brief)
-    Synthesized 3 specialist shards for 'Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)'. Estimated corrective cost: $12,400 | Computed confidence: 84.4% | Scrap delta: 1.1% -> 4.6%.
-
-[DETERMINISTIC EVAL GATES]
-  [HUMAN_REVIEW] SPC Capability & Stability Gate  -> Unstable (Nelson trend / breaches); Ppu=0.24 < 1.33; quality sign-off required
-  [PASS        ] Computed Confidence Threshold    -> 84.4% >= 82%
-  [PASS        ] CapEx Spend Guardrail            -> $12,400 <= $15,000 limit
-  [PASS        ] IP & Data Boundary Check         -> Verified synthetic boundary; zero restricted tokens
-  [PASS        ] Containment & Rollback Plan      -> 5 actionable containment steps verified
-```
-
-## Repository Structure
-
-- `dmaic_agentic_triage.py` — Zero-dependency Python 3.10+ CLI & parallel 4-agent orchestrator (supports optional `llm_hook` for live Gemini/Claude/OpenAI executive synthesis while keeping deterministic eval gates enforced).
-- `index.html` — Single-file interactive browser Command Center served live via GitHub Pages.
-- `.github/workflows/ci.yml` — Automated GitHub Actions CI verifying all three scenarios and JSON schema output on every push.
-- `LICENSE` — MIT License.
-
-## Data & IP Notice
-
-All datasets, coil lot numbers, tooling names, and financial figures in this repository are synthetically generated for architectural demonstration and contain zero proprietary or employer-confidential information.
+*All data, telemetry, coil specs, and scenarios in this repository are 100% synthetic and non-proprietary.*
