@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Native NPI &amp; DMAIC Agentic Command Center</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-btn[aria-selected="true"] {
+      background-color: #10b981;
+      color: #022c22;
+      font-weight: 700;
+    }
+    .agent-pulse {
+      animation: pulseGlow 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            PORTFOLIO ARTIFACT · SYNTHETIC DATA
+          </span>
+          <span class="text-xs text-slate-400">Evals-Over-Roadmaps Architecture</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
+          AI-Native NPI &amp; Stamping DMAIC Command Center
+        </h1>
+      </div>
+      <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Main sections">
+        <button id="tab-swarm" class="tab-btn px-3.5 py-2 rounded-lg text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition" role="tab" aria-selected="true" data-tab="swarm">
+          1. Agentic Department
+        </button>
+        <button id="tab-governance" class="tab-btn px-3.5 py-2 rounded-lg text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition" role="tab" aria-selected="false" data-tab="governance">
+          2. Evals &amp; Governance
+        </button>
+        <button id="tab-sprint" class="tab-btn px-3.5 py-2 rounded-lg text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition" role="tab" aria-selected="false" data-tab="sprint">
+          3. 2-Week Career Sprint
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-emerald-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-xl text-sm max-w-sm"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TAB 1: AGENTIC DEPARTMENT SIMULATOR -->
+    <section id="panel-swarm" class="space-y-6">
+      <!-- Scenario & Control Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-5">
+          <label for="scenarioSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Synthetic Physical-World Scenario
+          </label>
+          <select id="scenarioSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="transfer_split">Transfer Die Line 4 — Split &amp; Thinning Drift (NPI Ramp)</option>
+            <option value="homeline_oee">Tandem Press Homeline Commissioning — OEE Bottleneck</option>
+            <option value="supplier_bom">Tier-1 Progressive Die Vendor Slip — Launch Schedule Risk</option>
+          </select>
+        </div>
+        <div class="lg:col-span-3">
+          <label for="confidenceSlider" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Eval Confidence Gate: <span id="confidenceVal" class="text-emerald-400 font-bold">88%</span>
+          </label>
+          <input id="confidenceSlider" type="range" min="70" max="98" value="88" class="w-full accent-emerald-500 cursor-pointer" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="capexLimit" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Auto-Approve CapEx
+          </label>
+          <select id="capexLimit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="10000">$10,000</option>
+            <option value="15000" selected>$15,000</option>
+            <option value="25000">$25,000</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2 flex gap-2">
+          <button id="runSwarmBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-lg shadow-emerald-500/20">
+            Run Swarm
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Process Capability (Cpk)</p>
+          <p id="kpi-cpk" class="text-2xl font-bold text-amber-400 mt-1">1.08</p>
+          <p class="text-xs text-slate-500 mt-1">Target floor: &ge; 1.33</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Scrap / Yield Impact</p>
+          <p id="kpi-scrap" class="text-2xl font-bold text-rose-400 mt-1">4.6%</p>
+          <p class="text-xs text-slate-500 mt-1">Baseline: 1.1%</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Est. Triage Compression</p>
+          <p id="kpi-speed" class="text-2xl font-bold text-emerald-400 mt-1">14h &rarr; 18m</p>
+          <p class="text-xs text-slate-500 mt-1">4 parallel specialist agents</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Governance Gate Status</p>
+          <p id="kpi-gate" class="text-2xl font-bold text-sky-400 mt-1">READY</p>
+          <p id="kpi-gate-sub" class="text-xs text-slate-500 mt-1">Awaiting swarm execution</p>
+        </div>
+      </div>
+
+      <!-- Parallel Agent Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="agentGrid">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- SPC Chart + Executive Brief -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 id="chartTitle" class="text-base font-semibold text-white">Synthetic SPC Control Chart — Max Thinning (%)</h2>
+              <p id="chartSub" class="text-xs text-slate-400">12 consecutive stamping press lots vs. Upper Control Limit (UCL)</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Live Telemetry</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="spcChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-base font-semibold text-white">Executive NPI Decision Brief</h2>
+              <span id="briefBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Standby</span>
+            </div>
+            <p id="briefSummary" class="text-sm text-slate-300 leading-relaxed mt-2">
+              Click <strong>Run Swarm</strong> to execute all four agents in parallel and evaluate the containment and tooling plan against your deterministic governance gates.
+            </p>
+            <div class="mt-4 space-y-2" id="briefActions"></div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap gap-2">
+            <button id="approvePlanBtn" class="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-semibold py-2 px-3 rounded-xl text-xs transition">
+              Human Sign-Off: Approve
+            </button>
+            <button id="rejectPlanBtn" class="flex-1 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 font-semibold py-2 px-3 rounded-xl text-xs transition">
+              Hold &amp; Escalate
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVALS & GOVERNANCE -->
+    <section id="panel-governance" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Evals-Over-Roadmaps Governance Matrix</h2>
+            <p class="text-sm text-slate-400">Deterministic quality and security gates that every agentic recommendation must pass before hitting the factory floor.</p>
+          </div>
+          <button id="resetGatesBtn" class="text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            Reset Default Gates
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                <th class="py-3 pr-4">Eval Gate</th>
+                <th class="py-3 px-4">Deterministic Rule</th>
+                <th class="py-3 px-4">Enforced</th>
+                <th class="py-3 pl-4">Live Evaluation</th>
+              </tr>
+            </thead>
+            <tbody id="governanceTableBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-semibold text-white">Immutable Agent &amp; Human Audit Log</h3>
+          <button id="clearLogBtn" class="text-xs text-slate-400 hover:text-white">Clear Log</button>
+        </div>
+        <div id="auditLogList" class="space-y-2 max-h-72 overflow-y-auto text-xs font-mono"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 2-WEEK CAREER SPRINT & EXPONENTIAL TEAM SCORECARD -->
+    <section id="panel-sprint" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Live Researched Austin Exponential Targets -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Austin Exponential Physical-World Target Teams</h2>
+              <p class="text-xs text-slate-400">Verified Dec 2026 Austin roles &amp; teams aligned with AI infrastructure, silicon, and hardware NPI</p>
+            </div>
+            <select id="companyFilter" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <option value="ALL">All Targets</option>
+              <option value="NVIDIA">NVIDIA</option>
+              <option value="Apple">Apple</option>
+              <option value="Google">Google</option>
+              <option value="Microsoft">Microsoft</option>
+            </select>
+          </div>
+          <div id="targetRolesList" class="space-y-3"></div>
+        </div>
+
+        <!-- Give-Up-Faster Sprint Calculator + Exponential Vetting Scorecard -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <h2 class="text-base font-bold text-white">2-Week "Give Up Faster" Sprint Evaluator</h2>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Log your 14-day outreach sprint to trigger an automatic Continue, Pivot, or Kill decision.</p>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="sprintOutreach" class="block text-xs text-slate-400 mb-1">Targeted Reachouts</label>
+                <input id="sprintOutreach" type="number" min="0" value="15" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label for="sprintReplies" class="block text-xs text-slate-400 mb-1">HM / Recruiter Replies</label>
+                <input id="sprintReplies" type="number" min="0" value="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label for="sprintScreens" class="block text-xs text-slate-400 mb-1">OPM/EPM Screens</label>
+                <input id="sprintScreens" type="number" min="0" value="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+            <div id="sprintVerdictBox" class="mt-4 p-3.5 rounded-xl border text-sm"></div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <h2 class="text-base font-bold text-white">Interview Vetting: Exponential vs. Linear Team</h2>
+            <p class="text-xs text-slate-400 mt-1 mb-3">Check signals observed during hiring-manager interviews:</p>
+            <div id="vettingChecklist" class="space-y-2.5 text-sm"></div>
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Team Classification</span>
+              <span id="vettingScoreBadge" class="text-xs font-bold px-3 py-1 rounded-full"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      transfer_split: {
+        title: "Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)",
+        cpk: 1.08,
+        scrap: "4.6%",
+        speed: "14h → 18m",
+        estCost: 12400,
+        modelConfidence: 91,
+        chartTitle: "Synthetic SPC Control Chart — Max Thinning (%) on Transfer Die #4",
+        chartSub: "12 consecutive coil lots vs. 22.0% Upper Control Limit (UCL)",
+        ucl: 22.0,
+        lcl: 14.0,
+        unit: "%",
+        labels: ["L1","L2","L3","L4","L5","L6","L7","L8","L9","L10","L11","L12"],
+        values: [16.8, 17.2, 17.5, 18.1, 18.9, 19.4, 20.6, 21.8, 22.9, 23.4, 22.6, 23.1],
+        agents: [
+          { name: "Agent 1 · SPC & Telemetry", role: "Data Ingest", output: "Detected 4 consecutive lots exceeding 22.0% thinning UCL starting at Coil Lot L9 (Cpk dropped from 1.48 to 1.08)." },
+          { name: "Agent 2 · DMAIC Formability", role: "Root Cause", output: "Correlated thinning spike with +9% blank-holder tonnage variance and Grade-B lube viscosity drop on Station 3 draw bead." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Schedule Impact", output: "Containment avoids 36-hour line stoppage; backup coil supplier verified with 48h buffer stock. Zero SOP launch slip." },
+          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Recommend $12.4K cushion-pin shim adjustment + lube spec lock; requires quality lead verification on 50-piece validation run." }
+        ],
+        briefSummary: "Parallel swarm traced the Station 3 split/thinning drift to cushion pressure drift + lubricant batch variance. Corrective shim adjustment ($12,400) stays under auto-approve CapEx, with 91% confidence.",
+        actions: [
+          "Quarantine Coil Lots L9–L12 and run 100% ultrasonic thinning audit.",
+          "Re-calibrate Station 3 cushion pins and lock lubricant viscosity spec.",
+          "Execute 50-piece capability run; release line only when Cpk ≥ 1.33."
+        ]
+      },
+      homeline_oee: {
+        title: "Tandem Press Homeline Commissioning — OEE Bottleneck",
+        cpk: 1.39,
+        scrap: "1.4%",
+        speed: "22h → 24m",
+        estCost: 21500,
+        modelConfidence: 85,
+        chartTitle: "Synthetic Homeline Commissioning — Strokes Per Minute (SPM) vs. Target",
+        chartSub: "12 commissioning shifts vs. 16.0 SPM NPI ramp target",
+        ucl: 16.0,
+        lcl: 11.0,
+        unit: "SPM",
+        labels: ["S1","S2","S3","S4","S5","S6","S7","S8","S9","S10","S11","S12"],
+        values: [11.4, 12.0, 12.2, 12.8, 13.1, 12.9, 13.4, 13.2, 13.5, 13.3, 13.6, 13.4],
+        agents: [
+          { name: "Agent 1 · SPC & Telemetry", role: "Cycle Profiling", output: "Line plateaued at 13.4 SPM (16.3% below NPI target). Press 2-to-3 inter-press robot handoff accounts for 68% of cycle lag." },
+          { name: "Agent 2 · DMAIC Formability", role: "Motion & Die", output: "Part-lift timing on Press 2 cam interferes with crossbar entry window by 240ms; die clearance and quality remain in spec (Cpk 1.39)." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Ramp Readiness", output: "At 13.4 SPM, weekly volume misses Q1 ramp target by 1,850 units unless resolved within 10 days. Integrator available Tuesday." },
+          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Proposed $21.5K servo-cam re-timing + crossbar path optimization lifts line to 15.8 SPM. Triggers human CapEx approval gate." }
+        ],
+        briefSummary: "Crossbar handoff interference caps homeline throughput at 13.4 SPM. The $21,500 integrator rework exceeds the default $15K CapEx guardrail and confidence is 85%, requiring explicit OPM sign-off.",
+        actions: [
+          "Validate 240ms crossbar collision envelope in offline simulation before press entry.",
+          "Approve $21.5K integrator change order for Press 2 servo-cam timing.",
+          "Run 4-hour continuous endurance test to verify ≥ 15.5 SPM sustained OEE."
+        ]
+      },
+      supplier_bom: {
+        title: "Tier-1 Progressive Die Vendor Slip — Launch Schedule Risk",
+        cpk: 1.44,
+        scrap: "0.9%",
+        speed: "18h → 15m",
+        estCost: 14800,
+        modelConfidence: 93,
+        chartTitle: "Synthetic Supplier Milestone Slip — Cumulative Days Behind Plan-of-Record",
+        chartSub: "12 weekly tracking checkpoints vs. 5-day critical-path threshold",
+        ucl: 5.0,
+        lcl: 0.0,
+        unit: "days",
+        labels: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12"],
+        values: [0, 0, 1, 1, 2, 3, 4, 6, 7, 9, 10, 11],
+        agents: [
+          { name: "Agent 1 · SPC & Telemetry", role: "Schedule Ingest", output: "Progressive die T1 tryout slipped 11 days past POR, breaching the 5-day critical-path float threshold at Week 8." },
+          { name: "Agent 2 · DMAIC Formability", role: "Design Review", output: "Root cause: heat-treat distortion on insert #7 triggered secondary wire-EDM rework; no dimensional risk to final part." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Mitigation", output: "Air-freighting machined insert + parallelizing homeline fixture setup recovers 8 of 11 days for $14.8K expedite fee." },
+          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Authorize $14.8K expedite + dual-shift tryout; pulls net launch slip down to 3 days (within launch buffer)." }
+        ],
+        briefSummary: "Tier-1 progressive die insert rework created an 11-day POR slip. Parallelizing homeline fixture prep and expediting the insert ($14,800) recovers 8 days with 93% confidence.",
+        actions: [
+          "Issue $14.8K expedite PO tied to daily CMM inspection sign-off.",
+          "Start homeline bolster & automation dry-run in parallel before die arrival.",
+          "Lock daily 15-minute supplier war-room checkpoint until T2 buy-off."
+        ]
+      }
+    };
+
+    const DEFAULT_GATES = [
+      { id: "cpk_gate", name: "Statistical Capability Gate", rule: "Flag human quality review if Cpk < 1.33", enabled: true },
+      { id: "conf_gate", name: "Agent Confidence Threshold", rule: "Block auto-execution if confidence < slider threshold", enabled: true },
+      { id: "capex_gate", name: "CapEx / Tooling Spend Guardrail", rule: "Require OPM sign-off if est. cost > CapEx limit", enabled: true },
+      { id: "ip_gate", name: "IP & Proprietary Data Redaction", rule: "Enforce synthetic/anonymized data boundary", enabled: true },
+      { id: "containment_gate", name: "Rollback & Containment Plan", rule: "Require verified containment steps before release", enabled: true }
+    ];
+
+    const AUSTIN_TARGETS = [
+      {
+        company: "NVIDIA",
+        role: "DSX Delivery Technical Program Manager",
+        focus: "High-density AI infrastructure, liquid cooling, power delivery, compute lifecycle",
+        location: "Austin, TX (In-Person)",
+        fit: "Direct match for high-volume physical infrastructure commissioning & cross-functional launch execution."
+      },
+      {
+        company: "NVIDIA",
+        role: "Engineering Manager, Reliability Engineering Flywheel (EDA Infra)",
+        focus: "AI, Hardware, Robotics, EDA infrastructure reliability",
+        location: "Austin, TX",
+        fit: "Combines people leadership with reliability engineering and hardware/software co-design."
+      },
+      {
+        company: "Apple",
+        role: "New Product Operations Program Manager, Mac",
+        focus: "WW Operations NPI interface to core hardware product development",
+        location: "Austin, TX",
+        fit: "Core OPM/NPI role directly aligned with your Tesla homeline launch and executive MBA positioning."
+      },
+      {
+        company: "Apple",
+        role: "CPU / SoC Pre-Silicon & CAD Engineering Program Manager",
+        focus: "Hardware Technologies custom silicon schedules & data center nodes",
+        location: "Austin, TX",
+        fit: "Exponential silicon wave; leverages systems thinking and complex milestone risk management."
+      },
+      {
+        company: "Google",
+        role: "TPM, Data Center Capacity Delivery (Construction & Commissioning)",
+        focus: "Multi-hundred MW AI data center commissioning, GC/supplier delivery",
+        location: "Austin, TX ($192K–$278K base)",
+        fit: "Posted Dec 2026; maps directly onto large-scale physical commissioning and capital project execution."
+      },
+      {
+        company: "Microsoft",
+        role: "Sr. Hardware Technical Program Manager (Cloud Hardware / Azure Infra)",
+        focus: "Cloud hardware NPI, Plan-of-Record, ODM/SI/IHV supplier & risk management",
+        location: "Austin, TX / Hybrid (Monitor active reqs)",
+        fit: "Exact POR + ODM/supplier risk management profile; monitor fresh Q1 2027 Austin postings."
+      }
+    ];
+
+    const VETTING_SIGNALS = [
+      { id: "v1", label: "Team ships hardware/infra on compressed AI-accelerated cycles (not multi-year legacy roadmaps)", checked: true },
+      { id: "v2", label: "Hiring manager asks about workflow automation, evals, or agentic tooling—not just Gantt charts", checked: true },
+      { id: "v3", label: "Small, high-leverage sharded team with direct exec visibility and fast capital decisions", checked: false },
+      { id: "v4", label: "Product line ties directly to AI compute, custom silicon, data centers, or robotics", checked: true },
+      { id: "v5", label: "Org actively reworks processes around AI rather than bolting on a chat assistant", checked: false }
+    ];
+
+    let state = {
+      activeTab: "swarm",
+      scenarioKey: "transfer_split",
+      confidenceThreshold: 88,
+      capexLimit: 15000,
+      hasRun: false,
+      gates: JSON.parse(JSON.stringify(DEFAULT_GATES)),
+      auditLog: [],
+      vetting: JSON.parse(JSON.stringify(VETTING_SIGNALS)),
+      companyFilter: "ALL"
+    };
+
+    try {
+      const savedLog = localStorage.getItem("npi_agentic_audit_log_v1");
+      if (savedLog) state.auditLog = JSON.parse(savedLog);
+    } catch (e) {}
+
+    let spcChartInstance = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function addLog(actor, message, status) {
+      const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.auditLog.unshift({ ts, actor, message, status });
+      if (state.auditLog.length > 40) state.auditLog.pop();
+      try { localStorage.setItem("npi_agentic_audit_log_v1", JSON.stringify(state.auditLog)); } catch (e) {}
+      renderAuditLog();
+    }
+
+    function evaluateGates(sc) {
+      return state.gates.map(g => {
+        if (!g.enabled) return { ...g, result: "BYPASSED", tone: "text-slate-400 bg-slate-800" };
+        if (g.id === "cpk_gate") {
+          const pass = sc.cpk >= 1.33;
+          return { ...g, result: pass ? "PASS (Cpk " + sc.cpk + ")" : "HUMAN REVIEW (Cpk " + sc.cpk + ")", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15" };
+        }
+        if (g.id === "conf_gate") {
+          const pass = sc.modelConfidence >= state.confidenceThreshold;
+          return { ...g, result: pass ? "PASS (" + sc.modelConfidence + "%)" : "BLOCKED (" + sc.modelConfidence + "% < " + state.confidenceThreshold + "%)", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-rose-300 bg-rose-500/15" };
+        }
+        if (g.id === "capex_gate") {
+          const pass = sc.estCost <= state.capexLimit;
+          return { ...g, result: pass ? "PASS ($" + sc.estCost.toLocaleString() + ")" : "OPM SIGN-OFF ($" + sc.estCost.toLocaleString() + ")", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15" };
+        }
+        if (g.id === "ip_gate") {
+          return { ...g, result: "PASS (Synthetic)", tone: "text-emerald-300 bg-emerald-500/15" };
+        }
+        return { ...g, result: "PASS (3 Steps)", tone: "text-emerald-300 bg-emerald-500/15" };
+      });
+    }
+
+    function renderChart(sc) {
+      const ctx = document.getElementById("spcChart").getContext("2d");
+      if (spcChartInstance) spcChartInstance.destroy();
+      const uclLine = sc.labels.map(() => sc.ucl);
+      spcChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: sc.labels,
+          datasets: [
+            {
+              label: "Observed (" + sc.unit + ")",
+              data: sc.values,
+              borderColor: "#10b981",
+              backgroundColor: "rgba(16, 185, 129, 0.12)",
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true,
+              pointRadius: 4,
+              pointBackgroundColor: sc.values.map(v => v > sc.ucl ? "#f43f5e" : "#10b981")
+            },
+            {
+              label: "Threshold / UCL (" + sc.ucl + " " + sc.unit + ")",
+              data: uclLine,
+              borderColor: "#f59e0b",
+              borderDash: [6, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+          }
+        }
+      });
+    }
+
+    function renderScenario(running = false) {
+      const sc = SCENARIOS[state.scenarioKey];
+      document.getElementById("kpi-cpk").textContent = sc.cpk.toFixed(2);
+      document.getElementById("kpi-cpk").className = "text-2xl font-bold mt-1 " + (sc.cpk >= 1.33 ? "text-emerald-400" : "text-amber-400");
+      document.getElementById("kpi-scrap").textContent = sc.scrap;
+      document.getElementById("kpi-speed").textContent = sc.speed;
+      document.getElementById("chartTitle").textContent = sc.chartTitle;
+      document.getElementById("chartSub").textContent = sc.chartSub;
+
+      const evals = evaluateGates(sc);
+      const hasBlock = evals.some(e => e.result.startsWith("BLOCKED"));
+      const hasHuman = evals.some(e => e.result.startsWith("HUMAN") || e.result.startsWith("OPM"));
+
+      const gateEl = document.getElementById("kpi-gate");
+      const gateSubEl = document.getElementById("kpi-gate-sub");
+      if (!state.hasRun && !running) {
+        gateEl.textContent = "READY";
+        gateEl.className = "text-2xl font-bold text-sky-400 mt-1";
+        gateSubEl.textContent = "Click Run Swarm to evaluate";
+      } else if (running) {
+        gateEl.textContent = "RUNNING";
+        gateEl.className = "text-2xl font-bold text-emerald-400 mt-1";
+        gateSubEl.textContent = "4 agents executing in parallel...";
+      } else if (hasBlock) {
+        gateEl.textContent = "BLOCKED";
+        gateEl.className = "text-2xl font-bold text-rose-400 mt-1";
+        gateSubEl.textContent = "Confidence below eval floor";
+      } else if (hasHuman) {
+        gateEl.textContent = "SIGN-OFF";
+        gateEl.className = "text-2xl font-bold text-amber-400 mt-1";
+        gateSubEl.textContent = "Requires OPM/Quality review";
+      } else {
+        gateEl.textContent = "AUTO-PASS";
+        gateEl.className = "text-2xl font-bold text-emerald-400 mt-1";
+        gateSubEl.textContent = "All deterministic evals passed";
+      }
+
+      const grid = document.getElementById("agentGrid");
+      grid.innerHTML = sc.agents.map((ag, idx) => {
+        const statusText = running ? "Running..." : (state.hasRun ? "Verified" : "Idle");
+        const statusCls = running ? "bg-emerald-500/20 text-emerald-300" : (state.hasRun ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400");
+        return `
+          <div class="bg-slate-900 border ${running ? 'border-emerald-500/60 agent-pulse' : 'border-slate-800'} rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-white">${ag.name}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusCls}">${statusText}</span>
+              </div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">${ag.role}</p>
+              <p class="text-xs text-slate-300 leading-relaxed">${state.hasRun ? ag.output : "Waiting for swarm trigger on " + sc.title.split("—")[0].trim() + "..."}</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-500">
+              <span>Shard #${idx + 1}</span>
+              <span>${state.hasRun ? "Conf: " + sc.modelConfidence + "%" : "Ready"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const badge = document.getElementById("briefBadge");
+      const summaryEl = document.getElementById("briefSummary");
+      const actionsEl = document.getElementById("briefActions");
+      if (state.hasRun) {
+        badge.textContent = hasBlock ? "Blocked by Eval" : (hasHuman ? "Needs Human Sign-Off" : "Cleared for Execution");
+        badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full " + (hasBlock ? "bg-rose-500/20 text-rose-300" : (hasHuman ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"));
+        summaryEl.textContent = sc.briefSummary;
+        actionsEl.innerHTML = sc.actions.map((a, i) => `
+          <div class="flex items-start gap-2 text-xs text-slate-200 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
+            <span class="font-bold text-emerald-400">${i + 1}.</span>
+            <span>${a}</span>
+          </div>
+        `).join("");
+      } else {
+        badge.textContent = "Standby";
+        badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300";
+        summaryEl.innerHTML = "Click <strong>Run Swarm</strong> to execute all four agents in parallel and evaluate the containment and tooling plan against your deterministic governance gates.";
+        actionsEl.innerHTML = "";
+      }
+
+      renderChart(sc);
+      renderGovernanceTable();
+    }
+
+    function renderGovernanceTable() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const evals = evaluateGates(sc);
+      const tbody = document.getElementById("governanceTableBody");
+      tbody.innerHTML = evals.map(g => `
+        <tr>
+          <td class="py-3 pr-4 font-semibold text-white">${g.name}</td>
+          <td class="py-3 px-4 text-slate-300">${g.rule}</td>
+          <td class="py-3 px-4">
+            <button data-gate-toggle="${g.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${g.enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+              ${g.enabled ? "ON" : "OFF"}
+            </button>
+          </td>
+          <td class="py-3 pl-4">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${g.tone}">${g.result}</span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAuditLog() {
+      const el = document.getElementById("auditLogList");
+      if (!state.auditLog.length) {
+        el.innerHTML = `<p class="text-slate-500">No events logged yet. Run an agent swarm or sign off a plan to populate the audit trail.</p>`;
+        return;
+      }
+      el.innerHTML = state.auditLog.map(item => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
+          <div>
+            <span class="text-slate-500">[${item.ts}]</span>
+            <span class="text-emerald-400 font-semibold ml-1">${item.actor}:</span>
+            <span class="text-slate-200 ml-1">${item.message}</span>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${item.status}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderTargetRoles() {
+      const container = document.getElementById("targetRolesList");
+      const filtered = state.companyFilter === "ALL" ? AUSTIN_TARGETS : AUSTIN_TARGETS.filter(r => r.company === state.companyFilter);
+      container.innerHTML = filtered.map(r => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">${r.company}</span>
+            <span class="text-xs text-slate-400">${r.location}</span>
+          </div>
+          <h3 class="text-sm font-bold text-white mt-2">${r.role}</h3>
+          <p class="text-xs text-slate-400 mt-1"><strong class="text-slate-300">Scope:</strong> ${r.focus}</p>
+          <p class="text-xs text-emerald-300/90 mt-1.5">${r.fit}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderSprintVerdict() {
+      const outreach = Math.max(0, Number(document.getElementById("sprintOutreach").value) || 0);
+      const replies = Math.max(0, Number(document.getElementById("sprintReplies").value) || 0);
+      const screens = Math.max(0, Number(document.getElementById("sprintScreens").value) || 0);
+      const replyRate = outreach > 0 ? Math.round((replies / outreach) * 100) : 0;
+      const box = document.getElementById("sprintVerdictBox");
+
+      if (outreach < 10) {
+        box.className = "mt-4 p-3.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-300 text-sm";
+        box.innerHTML = `<strong>Insufficient Sample (${outreach} sent):</strong> Hit at least 12–15 targeted outreach messages before judging this sprint angle.`;
+      } else if (screens >= 2 || replyRate >= 25) {
+        box.className = "mt-4 p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-sm";
+        box.innerHTML = `<strong>DOUBLE DOWN (${replyRate}% reply rate, ${screens} screens):</strong> This positioning is resonating. Scale this exact LinkedIn + outreach angle for another 2 weeks.`;
+      } else if (replies >= 2 || screens === 1) {
+        box.className = "mt-4 p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm";
+        box.innerHTML = `<strong>PIVOT MESSAGE (${replyRate}% reply rate):</strong> Keep the target list, but lead with your AI-native NPI/Evals artifact in the first 2 lines and test warm referrals.`;
+      } else {
+        box.className = "mt-4 p-3.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-sm";
+        box.innerHTML = `<strong>GIVE UP FASTER (${replyRate}% reply rate, 0 screens):</strong> Kill this cold-outreach channel immediately. Switch to direct hiring-manager demos and warm Austin alumni/Tesla-alum referrals.`;
+      }
+    }
+
+    function renderVetting() {
+      const list = document.getElementById("vettingChecklist");
+      list.innerHTML = state.vetting.map(item => `
+        <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <input type="checkbox" data-vet-id="${item.id}" ${item.checked ? "checked" : ""} class="mt-0.5 accent-emerald-500 rounded" />
+          <span class="text-xs text-slate-200">${item.label}</span>
+        </label>
+      `).join("");
+
+      const score = state.vetting.filter(v => v.checked).length;
+      const badge = document.getElementById("vettingScoreBadge");
+      if (score >= 4) {
+        badge.textContent = `${score}/5 · 1% EXPONENTIAL TEAM`;
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300";
+      } else if (score >= 2) {
+        badge.textContent = `${score}/5 · HYBRID / TRANSITIONING`;
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300";
+      } else {
+        badge.textContent = `${score}/5 · LINEAR LEGACY ORG (PASS)`;
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300";
+      }
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ["swarm", "governance", "sprint"].forEach(t => {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== tabName);
+        document.getElementById("tab-" + t).setAttribute("aria-selected", t === tabName ? "true" : "false");
+      });
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
+      state.scenarioKey = e.target.value;
+      state.hasRun = false;
+      renderScenario(false);
+    });
+
+    document.getElementById("confidenceSlider").addEventListener("input", (e) => {
+      state.confidenceThreshold = Number(e.target.value);
+      document.getElementById("confidenceVal").textContent = state.confidenceThreshold + "%";
+      renderScenario(false);
+    });
+
+    document.getElementById("capexLimit").addEventListener("change", (e) => {
+      state.capexLimit = Number(e.target.value);
+      renderScenario(false);
+    });
+
+    document.getElementById("runSwarmBtn").addEventListener("click", () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      state.hasRun = false;
+      renderScenario(true);
+      setTimeout(() => {
+        state.hasRun = true;
+        renderScenario(false);
+        addLog("Agent Swarm", `Completed 4-agent triage for "${sc.title}" (Conf ${sc.modelConfidence}%, Est $${sc.estCost.toLocaleString()})`, "EVALUATED");
+        showToast("4-agent swarm finished and evaluated against governance gates.");
+      }, 650);
+    });
+
+    document.getElementById("approvePlanBtn").addEventListener("click", () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      if (!state.hasRun) { showToast("Run the agent swarm first before signing off."); return; }
+      addLog("Human OPM (Nikhil)", `Approved corrective action plan for "${sc.title}"`, "APPROVED");
+      showToast("Human sign-off recorded in immutable audit log.");
+    });
+
+    document.getElementById("rejectPlanBtn").addEventListener("click", () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      if (!state.hasRun) { showToast("Run the agent swarm first before holding."); return; }
+      addLog("Human OPM (Nikhil)", `Held & escalated "${sc.title}" for secondary engineering review`, "ESCALATED");
+      showToast("Plan placed on hold and logged for escalation.");
+    });
+
+    document.getElementById("governanceTableBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gate-toggle]");
+      if (!btn) return;
+      const id = btn.dataset.gateToggle;
+      const gate = state.gates.find(g => g.id === id);
+      if (gate) {
+        gate.enabled = !gate.enabled;
+        addLog("Governance Config", `${gate.name} set to ${gate.enabled ? "ON" : "OFF"}`, "CONFIG");
+        renderScenario(false);
+      }
+    });
+
+    document.getElementById("resetGatesBtn").addEventListener("click", () => {
+      state.gates = JSON.parse(JSON.stringify(DEFAULT_GATES));
+      addLog("Governance Config", "Reset all deterministic eval gates to defaults", "RESET");
+      renderScenario(false);
+      showToast("Governance gates reset to default policy.");
+    });
+
+    document.getElementById("clearLogBtn").addEventListener("click", () => {
+      state.auditLog = [];
+      try { localStorage.removeItem("npi_agentic_audit_log_v1"); } catch (e) {}
+      renderAuditLog();
+      showToast("Audit log cleared.");
+    });
+
+    document.getElementById("companyFilter").addEventListener("change", (e) => {
+      state.companyFilter = e.target.value;
+      renderTargetRoles();
+    });
+
+    ["sprintOutreach", "sprintReplies", "sprintScreens"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderSprintVerdict);
+    });
+
+    document.getElementById("vettingChecklist").addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-vet-id]");
+      if (!cb) return;
+      const item = state.vetting.find(v => v.id === cb.dataset.vetId);
+      if (item) {
+        item.checked = cb.checked;
+        renderVetting();
+      }
+    });
+
+    // Initial render
+    renderScenario(false);
+    renderAuditLog();
+    renderTargetRoles();
+    renderSprintVerdict();
+    renderVetting();
+  </script>
+</body>
+</html>
