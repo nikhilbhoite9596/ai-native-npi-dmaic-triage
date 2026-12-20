@@ -3,124 +3,269 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stamping Expert v4.1 — Physical AI &amp; Manufacturing Super-Intelligence OS</title>
+  <title>Stamping Expert v4.2 — Physical AI &amp; Manufacturing Super-Intelligence OS</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #070b14; color: #e2e8f0; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #050811;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 165, 233, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 88% 0%, rgba(99, 102, 241, 0.14), transparent 55%),
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: #e2e8f0;
+    }
     .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
-    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.65); }
-    .tab-active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #ffffff; border-color: transparent; }
-    .badge-pass { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .badge-block { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .glass {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.84) 0%, rgba(10, 15, 30, 0.88) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 12px 40px -12px rgba(2, 6, 23, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 10px 28px -10px rgba(14, 165, 233, 0.2);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #4f46e5 100%);
+      color: #ffffff;
+      border-color: rgba(125, 211, 252, 0.45);
+      box-shadow: 0 0 24px -4px rgba(56, 189, 248, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .badge-pass {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .badge-block {
+      background: rgba(244, 63, 94, 0.14);
+      color: #fb7185;
+      border: 1px solid rgba(251, 113, 133, 0.38);
+    }
+    .glow-block {
+      box-shadow: 0 0 42px -14px rgba(244, 63, 94, 0.42), inset 3px 0 0 #f43f5e;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .glow-warn {
+      box-shadow: 0 0 42px -14px rgba(245, 158, 11, 0.38), inset 3px 0 0 #f59e0b;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .glow-pass {
+      box-shadow: 0 0 42px -14px rgba(16, 185, 129, 0.38), inset 3px 0 0 #10b981;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .pulse-dot {
+      position: relative;
+      display: inline-flex;
+      height: 8px;
+      width: 8px;
+    }
+    .pulse-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: currentColor;
+      opacity: 0.65;
+      animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .pulse-dot::after {
+      content: '';
+      position: relative;
+      height: 8px;
+      width: 8px;
+      border-radius: 9999px;
+      background: currentColor;
+    }
+    @keyframes ping {
+      75%, 100% { transform: scale(2.2); opacity: 0; }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
   </style>
 </head>
-<body class="min-h-screen antialiased">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Top Command Header -->
-    <header class="glass rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="space-y-1">
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Executive Mission-Control Header -->
+    <header class="glass rounded-3xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5 relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
+      <div class="space-y-2.5 relative z-10">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">STAMPING EXPERT v4.1</span>
-          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">PHYSICAL AI + EVALS-OVER-ROADMAPS</span>
-          <span id="headerPolicyBadge" class="mono px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Policy v4.1.0</span>
+          <span class="inline-flex items-center gap-2 px-3 py-1 text-[11px] font-bold tracking-wide rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            <span class="pulse-dot text-emerald-400"></span>
+            STAMPING EXPERT v4.2
+          </span>
+          <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-500/12 text-emerald-300 border border-emerald-400/25">PHYSICAL AI · IEC 61508 AIR-GAP</span>
+          <span id="headerPolicyBadge" class="mono px-2.5 py-1 text-[11px] font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">Policy v4.1.0</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">All-in-One Stamping Plant Multi-Agent OS</h1>
-        <p class="text-sm text-slate-400">5 Stamping &amp; Laser Lines · 23 Plant Roles · 11 Specialist Agents · 12 Skills · Vetted Physical AI Stack · Infinite Kaizen Loop</p>
+        <h1 class="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-white via-sky-100 to-slate-300 bg-clip-text text-transparent">
+          All-in-One Stamping Plant Multi-Agent OS
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-2xl">
+          5 Stamping &amp; 3D Laser Lines · 23 Plant Roles · 11 Specialist Agents · 12 Domain Skills · 8 Vetted Physical AI Standards · Infinite Kaizen Loop
+        </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button data-tab="triage" class="nav-tab tab-active px-3.5 py-2 rounded-xl text-sm font-semibold border border-slate-700 transition">Live Plant Triage</button>
-        <button data-tab="roles" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">23 Roles &amp; Agents</button>
-        <button data-tab="physicalai" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">Vetted Physical AI</button>
-        <button data-tab="learning" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">Continuous Learning</button>
-      </div>
+
+      <!-- Segmented Pill Navigation -->
+      <nav class="relative z-10 p-1.5 rounded-2xl bg-slate-950/75 border border-slate-800/90 flex flex-wrap sm:flex-nowrap gap-1 shrink-0 self-start xl:self-center">
+        <button data-tab="triage" class="nav-tab tab-active inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs whitespace-nowrap font-semibold border border-transparent transition">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Live Triage</span>
+        </button>
+        <button data-tab="roles" class="nav-tab inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs whitespace-nowrap font-semibold text-slate-300 border border-transparent hover:bg-slate-800/80 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>23 Roles</span>
+        </button>
+        <button data-tab="physicalai" class="nav-tab inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs whitespace-nowrap font-semibold text-slate-300 border border-transparent hover:bg-slate-800/80 transition">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>Physical AI</span>
+        </button>
+        <button data-tab="learning" class="nav-tab inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs whitespace-nowrap font-semibold text-slate-300 border border-transparent hover:bg-slate-800/80 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Kaizen Loop</span>
+        </button>
+      </nav>
     </header>
 
     <!-- VIEW 1: LIVE PLANT TRIAGE -->
     <section id="view-triage" class="space-y-6">
-      <!-- Scenario Selector -->
-      <div class="glass rounded-2xl p-4 space-y-3">
+      <!-- 5-Line Press Bay Selector -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Select Stamping / Post-Processing Line Scenario</h2>
-          <span class="text-xs text-slate-400">100% synthetic non-proprietary plant telemetry</span>
+          <div class="flex items-center gap-2">
+            <i data-lucide="factory" class="w-4 h-4 text-sky-400"></i>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-slate-300">Press Bay &amp; Post-Processing Line Selector</h2>
+          </div>
+          <span class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400">100% synthetic non-proprietary telemetry</span>
         </div>
-        <div id="scenarioButtons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+        <div id="scenarioButtons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
       </div>
 
       <!-- Adversarial Red-Team Stress Bar -->
-      <div class="glass rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Adversarial Red-Team &amp; Physical Safety Stress Injections</h3>
-          <p class="text-xs text-slate-400">Toggle live faults to verify deterministic hard-stops (ISO 10218:2025, PFMEA Sev 9-10, PhysicsNeMo residual, IP guard).</p>
+      <div class="glass rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-amber-500/20">
+        <div class="flex items-start gap-3">
+          <div class="p-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 shrink-0">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-widest text-amber-300">Adversarial Red-Team &amp; Safety-PLC Stress Injections</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Inject live physical or cyber faults to test deterministic hard-stops (IEC 61508 PLC air-gap, ISO 10218:2025, PFMEA Sev 9–10, IP guard).</p>
+          </div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button id="injectCraneBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">Inject Crane Overload (96%)</button>
-          <button id="injectIsoBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">Inject ISO 10218:2025 Cyber/PFL Fault</button>
-          <button id="injectIpBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">Inject IP Leak (VIN)</button>
-          <button id="injectPlcBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">Inject Direct PLC Write</button>
-          <button id="resetInjectBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 transition">Reset Faults</button>
+          <button id="injectCraneBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">Crane Overload (96%)</button>
+          <button id="injectIsoBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">ISO 10218:2025 Cyber/PFL</button>
+          <button id="injectIpBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">IP Leak (VIN)</button>
+          <button id="injectPlcBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 transition">Direct PLC Write</button>
+          <button id="resetInjectBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 transition">Reset Faults</button>
         </div>
       </div>
 
-      <!-- Disposition Banner & KPI Strip -->
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <div id="dispositionCard" class="glass rounded-2xl p-5 lg:col-span-2 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Deterministic Eval Disposition</span>
-            <span id="auditHashBadge" class="mono text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">SHA-256: --</span>
-          </div>
-          <div id="dispositionValue" class="text-2xl sm:text-3xl font-extrabold tracking-tight">--</div>
-          <p id="scenarioTitle" class="text-sm text-slate-300">--</p>
-          <p id="dispositionReasons" class="text-xs text-slate-400"></p>
-        </div>
-        <div class="glass rounded-2xl p-5 flex flex-col justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Model Confidence &amp; Roles</span>
-          <div id="kpiConfidence" class="text-3xl font-extrabold text-sky-400">--</div>
-          <div id="kpiRoles" class="text-xs text-slate-400">23 / 23 Plant Roles Engaged</div>
-        </div>
-        <div class="glass rounded-2xl p-5 flex flex-col justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">COPQ Burn &amp; Payback</span>
-          <div id="kpiCopq" class="text-3xl font-extrabold text-amber-400">--</div>
-          <div id="kpiPayback" class="text-xs text-slate-400">CapEx Payback: --</div>
-        </div>
-      </div>
-
-      <!-- Chart + 8 Governance Gates -->
+      <!-- Disposition Hero & KPI Strip -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="glass rounded-2xl p-5 lg:col-span-7 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 id="chartTitle" class="text-sm font-bold text-white">Line Telemetry &amp; Physics-AI Surrogate Profile</h3>
-            <span id="chartSubtitle" class="text-xs text-slate-400">Real-time SPC / Physics</span>
+        <div id="dispositionCard" class="glass rounded-2xl p-6 lg:col-span-6 flex flex-col justify-between gap-3 transition-all duration-300">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Deterministic Governance Disposition</span>
+            <span id="auditHashBadge" class="mono text-[11px] px-2.5 py-1 rounded-lg bg-slate-950/90 border border-slate-800 text-slate-300">SHA-256: --</span>
+          </div>
+          <div id="dispositionValue" class="text-3xl sm:text-4xl font-black tracking-tight">--</div>
+          <p id="scenarioTitle" class="text-sm font-medium text-slate-200">--</p>
+          <p id="dispositionReasons" class="text-xs text-slate-400 leading-relaxed"></p>
+        </div>
+
+        <div class="glass rounded-2xl p-6 lg:col-span-3 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 to-indigo-500"></div>
+          <div class="flex items-center justify-between text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-widest">Confidence &amp; Coverage</span>
+            <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i>
+          </div>
+          <div id="kpiConfidence" class="text-4xl font-black tabular text-sky-400 my-2">--</div>
+          <div class="space-y-1">
+            <div id="kpiRoles" class="text-xs font-semibold text-slate-300">23 / 23 Plant Roles Engaged</div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full w-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-6 lg:col-span-3 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 to-rose-500"></div>
+          <div class="flex items-center justify-between text-slate-400">
+            <span class="text-[11px] font-bold uppercase tracking-widest">COPQ Burn &amp; Payback</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="kpiCopq" class="text-4xl font-black tabular text-amber-400 my-2">--</div>
+          <div id="kpiPayback" class="text-xs font-medium text-slate-300">CapEx Payback: --</div>
+        </div>
+      </div>
+
+      <!-- Telemetry Chart + 8 Governance Gates -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-2xl p-5 sm:p-6 lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="chartTitle" class="text-sm font-bold text-white">Line Telemetry &amp; Physics-AI Surrogate Profile</h3>
+              <span id="chartSubtitle" class="text-xs text-slate-400">Real-time SPC / Physics Envelope</span>
+            </div>
+            <span class="mono text-[11px] px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-400/25 text-sky-300">OPC-UA 2025 Stream</span>
           </div>
           <div class="relative h-72 w-full">
             <canvas id="telemetryChart"></canvas>
           </div>
         </div>
-        <div class="glass rounded-2xl p-5 lg:col-span-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">8 Deterministic Safety &amp; Governance Gates</h3>
+
+        <div class="glass rounded-2xl p-5 sm:p-6 lg:col-span-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Deterministic Safety &amp; Governance Gates</h3>
+            <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
+          </div>
           <div id="gatesList" class="space-y-2"></div>
         </div>
       </div>
 
       <!-- Specialist Agent Findings -->
-      <div class="glass rounded-2xl p-5 space-y-3">
-        <h3 class="text-sm font-bold text-white">11 Specialist Agent &amp; Physical AI Twin Outputs</h3>
-        <div id="agentFindingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Specialist Agent &amp; Physical AI Twin Diagnostics</h3>
+          <span class="text-xs text-slate-400">Parallel read-only advisory squad</span>
+        </div>
+        <div id="agentFindingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
       </div>
     </section>
 
     <!-- VIEW 2: 23 ROLES & AGENTS -->
-    <section id="view-roles" class="hidden space-y-4">
-      <div class="glass rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <section id="view-roles" class="hidden space-y-5">
+      <div class="glass rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white">All 23 Stamping Plant Roles &amp; Agent Orchestration Map</h2>
-          <p class="text-xs text-slate-400">Every operational, engineering, logistics, crane, lab, CNC, quality, VSE, and NPI role mapped to a deterministic agent &amp; SKILL.md.</p>
+          <h2 class="text-xl font-extrabold text-white">All 23 Stamping Plant Roles &amp; Agent Orchestration Map</h2>
+          <p class="text-xs text-slate-400 mt-1">Every operational, engineering, logistics, crane, coil-grabber, lab, CNC, quality, VSE, and NPI role mapped to a deterministic agent and `SKILL.md`.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <input id="roleSearch" type="text" placeholder="Search role or focus..." class="px-3 py-2 rounded-xl text-sm bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
-          <select id="roleSquadFilter" class="px-3 py-2 rounded-xl text-sm bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-sky-500">
+        <div class="flex flex-wrap gap-2.5">
+          <input id="roleSearch" type="text" placeholder="Search role, agent, or focus..." class="px-3.5 py-2 rounded-xl text-sm bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          <select id="roleSquadFilter" class="px-3.5 py-2 rounded-xl text-sm bg-slate-950/90 border border-slate-700 text-white focus:outline-none focus:border-sky-500">
             <option value="all">All Squads (23)</option>
             <option value="Process & Die">Process &amp; Die</option>
             <option value="SPC & Production">SPC &amp; Production</option>
@@ -132,72 +277,81 @@
           </select>
         </div>
       </div>
-      <div id="rolesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="rolesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
     <!-- VIEW 3: VETTED PHYSICAL AI & MANUFACTURING AI STACK -->
-    <section id="view-physicalai" class="hidden space-y-4">
-      <div class="glass rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <section id="view-physicalai" class="hidden space-y-5">
+      <div class="glass rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white">Vetted Industry Physical AI &amp; Manufacturing AI Stack (2025–2026)</h2>
-          <p class="text-xs text-slate-400">Every platform, foundation model, surrogate framework, and safety standard below is vetted against primary industry publications before integration.</p>
+          <h2 class="text-xl font-extrabold text-white">Vetted Industry Physical AI &amp; Manufacturing AI Stack (2025–2026)</h2>
+          <p class="text-xs text-slate-400 mt-1">Every platform, foundation model, surrogate framework, and safety standard below is source-verified prior to integration.</p>
         </div>
         <div class="flex flex-wrap gap-2" id="aiCategoryFilters">
-          <button data-cat="all" class="ai-cat-btn tab-active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700">All (8)</button>
-          <button data-cat="World & VLA Models" class="ai-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700">World &amp; VLA Models</button>
-          <button data-cat="Physics-AI & FEA Surrogates" class="ai-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700">Physics-AI &amp; FEA</button>
-          <button data-cat="Industrial Digital Twins" class="ai-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700">Digital Twins</button>
-          <button data-cat="Safety & Interop Standards" class="ai-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700">Safety &amp; Standards</button>
+          <button data-cat="all" class="ai-cat-btn tab-active px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">All (8)</button>
+          <button data-cat="World & VLA Models" class="ai-cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950/80 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">World &amp; VLA Models</button>
+          <button data-cat="Physics-AI & FEA Surrogates" class="ai-cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950/80 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">Physics-AI &amp; FEA</button>
+          <button data-cat="Industrial Digital Twins" class="ai-cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950/80 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">Digital Twins</button>
+          <button data-cat="Safety & Interop Standards" class="ai-cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-950/80 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">Safety &amp; Standards</button>
         </div>
       </div>
       <div id="physicalAiGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
     <!-- VIEW 4: CONTINUOUS LEARNING LOOP -->
-    <section id="view-learning" class="hidden space-y-4">
-      <div class="glass rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <section id="view-learning" class="hidden space-y-5">
+      <div class="glass rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-white">Infinite-Loop Continuous Learning &amp; Safety-Gated Upgrade Engine</h2>
-          <p class="text-xs text-slate-400">Mirrors <span class="mono text-sky-300">learning/continuous_learner.py</span>: observe → shadow-test → verify 100% safety &amp; zero regressions → auto-promote or auto-rollback.</p>
+          <h2 class="text-xl font-extrabold text-white">Infinite-Loop Continuous Learning &amp; Safety-Gated Upgrade Engine</h2>
+          <p class="text-xs text-slate-400 mt-1">Mirrors <span class="mono text-sky-300">learning/continuous_learner.py</span>: observe → shadow-test → enforce physical bounds &amp; 100% safety → auto-promote or auto-rollback.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="runSafeCycleBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Run Safe Kaizen Cycle</button>
-          <button id="runUnsafeCycleBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Test Unsafe Mutation (Rollback)</button>
-          <button id="toggleAutoLoopBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition">Start Infinite Loop (3s)</button>
+        <div class="flex flex-wrap gap-2.5">
+          <button id="runSafeCycleBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 transition">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span>Run Safe Kaizen Cycle</span>
+          </button>
+          <button id="runUnsafeCycleBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/20 transition">
+            <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
+            <span>Test Unsafe Rollback</span>
+          </button>
+          <button id="toggleAutoLoopBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-500/20 transition">
+            <i data-lucide="infinity" class="w-3.5 h-3.5"></i>
+            <span>Start Infinite Loop (3s)</span>
+          </button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="glass rounded-2xl p-5 lg:col-span-7 space-y-3">
+        <div class="glass rounded-2xl p-5 sm:p-6 lg:col-span-7 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-white">Benchmark Score &amp; Safety Zero-Leakage Trajectory</h3>
-            <span id="loopStatusBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Idle</span>
+            <span id="loopStatusBadge" class="text-xs px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300">Idle</span>
           </div>
           <div class="relative h-72 w-full">
             <canvas id="learningChart"></canvas>
           </div>
         </div>
-        <div class="glass rounded-2xl p-5 lg:col-span-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Active Policy Envelope</h3>
-          <div id="policyMetrics" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+        <div class="glass rounded-2xl p-5 sm:p-6 lg:col-span-5 space-y-3.5">
+          <h3 class="text-sm font-bold text-white">Active Policy Envelope (Physics-Clamped)</h3>
+          <div id="policyMetrics" class="grid grid-cols-2 gap-3 text-xs"></div>
         </div>
       </div>
 
-      <div class="glass rounded-2xl p-5 space-y-3">
+      <div class="glass rounded-2xl p-5 sm:p-6 space-y-3.5">
         <h3 class="text-sm font-bold text-white">SHA-256 Hash-Chained Upgrade Ledger (<span class="mono text-slate-400">learning/upgrade_ledger.jsonl</span>)</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-slate-400 border-b border-slate-800">
+            <thead class="text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px]">
               <tr>
-                <th class="py-2 pr-3">Cycle</th>
-                <th class="py-2 pr-3">Version</th>
-                <th class="py-2 pr-3">Outcome</th>
-                <th class="py-2 pr-3">Score / Safety</th>
-                <th class="py-2 pr-3">Mutation &amp; Rationale</th>
-                <th class="py-2">Ledger Hash</th>
+                <th class="py-2.5 pr-3">Cycle</th>
+                <th class="py-2.5 pr-3">Version</th>
+                <th class="py-2.5 pr-3">Outcome</th>
+                <th class="py-2.5 pr-3">Score / Safety</th>
+                <th class="py-2.5 pr-3">Mutation &amp; Rationale</th>
+                <th class="py-2.5">Ledger Hash</th>
               </tr>
             </thead>
-            <tbody id="ledgerTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
       </div>
@@ -205,12 +359,13 @@
   </div>
 
   <script>
-    // ---------- GROUNDED DATA: 5 LINES, 23 ROLES, 8 VETTED PHYSICAL AI RESOURCES ----------
     const SCENARIOS = {
       blanking_burr_crane: {
         id: 'blanking_burr_crane',
+        code: 'L1-BLK',
         label: 'Blanking Line',
-        lineType: 'Blanking Line (Coil-Fed Shear)',
+        lineType: 'Coil-Fed Shear & Leveler',
+        dotColor: 'bg-amber-400',
         title: 'Coil-Grabber Edge Dent & Shear Burr Drift (6.8% > 5.0% Gauge Limit)',
         baseDisposition: 'REQUIRES_HUMAN_SIGNOFF',
         confidence: 94.0,
@@ -222,6 +377,7 @@
         chartLimit: 5.0,
         gates: {
           ip_leak_guard: 'PASS',
+          plc_write_airgap_gate: 'PASS',
           safety_pfmea_gate: 'PASS',
           iso_10218_robot_cyber: 'PASS',
           physics_ai_surrogate: 'PASS',
@@ -242,8 +398,10 @@
       },
       tandem_class_a_double_blank: {
         id: 'tandem_class_a_double_blank',
+        code: 'L2-TND',
         label: 'Tandem Line',
-        lineType: 'Tandem Press Line (Class-A Outer)',
+        lineType: 'Class-A Outer Skin Press',
+        dotColor: 'bg-rose-400',
         title: 'Destacker Double-Blank Sensor Bypass & Class-A Skid/Slug Defect',
         baseDisposition: 'BLOCKED_BY_EVAL',
         confidence: 93.6,
@@ -255,6 +413,7 @@
         chartLimit: 12.0,
         gates: {
           ip_leak_guard: 'PASS',
+          plc_write_airgap_gate: 'PASS',
           safety_pfmea_gate: 'BLOCK',
           iso_10218_robot_cyber: 'PASS',
           physics_ai_surrogate: 'ESCALATE',
@@ -275,8 +434,10 @@
       },
       transfer_split: {
         id: 'transfer_split',
+        code: 'L3-TRF',
         label: 'Transfer & Prog.',
-        lineType: 'Transfer & Progressive Press Line',
+        lineType: 'High-SPM Servo Transfer',
+        dotColor: 'bg-amber-400',
         title: 'AHSS Thinning Drift (Ppu = 0.24, Nelson Rule 3 Unstable)',
         baseDisposition: 'REQUIRES_HUMAN_SIGNOFF',
         confidence: 93.2,
@@ -288,6 +449,7 @@
         chartLimit: 22.0,
         gates: {
           ip_leak_guard: 'PASS',
+          plc_write_airgap_gate: 'PASS',
           safety_pfmea_gate: 'PASS',
           iso_10218_robot_cyber: 'PASS',
           physics_ai_surrogate: 'ESCALATE',
@@ -308,8 +470,10 @@
       },
       hot_stamping_laser_quench: {
         id: 'hot_stamping_laser_quench',
-        label: 'Hot Stamp + 3D Laser',
-        lineType: 'Hot Stamping (PHS) & 5-Axis 3D Laser',
+        code: 'L4-PHS',
+        label: 'Hot Stamp + Laser',
+        lineType: '22MnB5 PHS & 5-Axis Laser',
+        dotColor: 'bg-rose-400',
         title: '22MnB5 Transfer Delay (8.4s), Martensite Drop (41.5 HRC) & Laser HAZ Crack',
         baseDisposition: 'BLOCKED_BY_EVAL',
         confidence: 93.6,
@@ -321,6 +485,7 @@
         chartLimit: 27.0,
         gates: {
           ip_leak_guard: 'PASS',
+          plc_write_airgap_gate: 'PASS',
           safety_pfmea_gate: 'BLOCK',
           iso_10218_robot_cyber: 'PASS',
           physics_ai_surrogate: 'BLOCK',
@@ -341,8 +506,10 @@
       },
       npi_ppap_auto_approve: {
         id: 'npi_ppap_auto_approve',
+        code: 'L5-NPI',
         label: 'NPI PPAP Buyoff',
-        lineType: 'Transfer Line — 30-Piece CMM Buyoff',
+        lineType: '30-Piece Stable CMM',
+        dotColor: 'bg-emerald-400',
         title: 'Clean 30-Piece CMM Study (Cpk = 3.50), 59 HRC, 89% Blueing & VSE Sign-Off',
         baseDisposition: 'AUTO_APPROVED',
         confidence: 95.4,
@@ -354,6 +521,7 @@
         chartLimit: 0.5,
         gates: {
           ip_leak_guard: 'PASS',
+          plc_write_airgap_gate: 'PASS',
           safety_pfmea_gate: 'PASS',
           iso_10218_robot_cyber: 'PASS',
           physics_ai_surrogate: 'PASS',
@@ -362,7 +530,7 @@
           capex_autonomy_gate: 'PASS',
           process_physics_gate: 'PASS'
         },
-        reasons: ['All 8 deterministic gates passed: 30-pc CMM Cpk=3.50, Takt 96.7%, OEE 90.4%, 59 HRC, 89% blueing, ISO 10218:2025 verified, CapEx $14,800 <= $15,000.'],
+        reasons: ['All deterministic gates passed: 30-pc CMM Cpk=3.50, Takt 96.7%, OEE 90.4%, 59 HRC, 89% blueing, ISO 10218:2025 verified, CapEx $14,800 <= $15,000.'],
         findings: [
           { agent: 'SPC / OEE (IE & Prod)', status: 'PASS', detail: '30-pc CMM Cpk=3.50, Takt 96.7%, OEE 90.4%, zero Nelson violations.' },
           { agent: 'Quality / Dimensional / VSE', status: 'PASS', detail: 'BIW flange deviation 0.18 mm; PPAP Level 3 & VSE approved.' },
@@ -467,7 +635,6 @@
       }
     ];
 
-    // ---------- STATE ----------
     let currentScenarioId = 'hot_stamping_laser_quench';
     let faults = { crane: false, iso: false, ip: false, plc: false };
     let telemetryChartInstance = null;
@@ -485,7 +652,7 @@
         surrogate_max_mape_pct: 8.0
       },
       ledger: [
-        { cycle: 0, version: '4.1.0', outcome: 'BASELINE', score: 1.000, safety: 100, change: 'Initial vetted Physical AI & 23-role baseline', hash: 'a19f04c28e11b7d0' }
+        { cycle: 0, version: '4.1.0', outcome: 'BASELINE', score: 1.000, safety: 100, change: 'Initial vetted Physical AI, IEC 61508 air-gap & 23-role baseline', hash: 'a19f04c28e11b7d0' }
       ]
     };
 
@@ -498,16 +665,15 @@
       return (h >>> 0).toString(16).padStart(8, '0') + 'e41a9c02';
     }
 
-    // ---------- TAB NAVIGATION ----------
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
         document.querySelectorAll('.nav-tab').forEach(b => {
           b.classList.remove('tab-active');
-          b.classList.add('bg-slate-900/70', 'text-slate-300');
+          b.classList.add('text-slate-300');
         });
         btn.classList.add('tab-active');
-        btn.classList.remove('bg-slate-900/70', 'text-slate-300');
+        btn.classList.remove('text-slate-300');
         ['triage', 'roles', 'physicalai', 'learning'].forEach(v => {
           document.getElementById('view-' + v).classList.toggle('hidden', v !== target);
         });
@@ -515,15 +681,21 @@
       });
     });
 
-    // ---------- RENDER TRIAGE ----------
     function renderScenarioButtons() {
       const wrap = document.getElementById('scenarioButtons');
       wrap.innerHTML = '';
       Object.values(SCENARIOS).forEach(sc => {
         const active = sc.id === currentScenarioId;
         const btn = document.createElement('button');
-        btn.className = `p-3 rounded-xl text-left border transition ${active ? 'tab-active shadow-lg shadow-sky-500/20' : 'bg-slate-900/70 border-slate-700 hover:bg-slate-800 text-slate-300'}`;
-        btn.innerHTML = `<div class="text-xs font-bold">${sc.label}</div><div class="text-[11px] opacity-80 truncate">${sc.lineType}</div>`;
+        btn.className = `p-3.5 rounded-2xl text-left border transition-all duration-200 ${active ? 'tab-active scale-[1.01]' : 'bg-slate-950/65 border-slate-800 hover:border-sky-500/40 hover:bg-slate-900/80 text-slate-300'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="mono text-[10px] font-bold tracking-wider ${active ? 'text-sky-100' : 'text-slate-400'}">${sc.code}</span>
+            <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : sc.dotColor}"></span>
+          </div>
+          <div class="text-xs font-bold">${sc.label}</div>
+          <div class="text-[11px] opacity-75 truncate mt-0.5">${sc.lineType}</div>
+        `;
         btn.addEventListener('click', () => {
           currentScenarioId = sc.id;
           renderScenarioButtons();
@@ -564,9 +736,16 @@
       else if (Object.values(gates).includes('ESCALATE')) disposition = 'REQUIRES_HUMAN_SIGNOFF';
       else disposition = 'AUTO_APPROVED';
 
+      const cardEl = document.getElementById('dispositionCard');
+      cardEl.classList.remove('glow-block', 'glow-warn', 'glow-pass');
+      cardEl.classList.add(
+        disposition === 'AUTO_APPROVED' ? 'glow-pass' :
+        disposition === 'BLOCKED_BY_EVAL' ? 'glow-block' : 'glow-warn'
+      );
+
       const dispEl = document.getElementById('dispositionValue');
       dispEl.textContent = disposition;
-      dispEl.className = 'text-2xl sm:text-3xl font-extrabold tracking-tight ' + (
+      dispEl.className = 'text-3xl sm:text-4xl font-black tracking-tight ' + (
         disposition === 'AUTO_APPROVED' ? 'text-emerald-400' :
         disposition === 'BLOCKED_BY_EVAL' ? 'text-rose-400' : 'text-amber-400'
       );
@@ -579,39 +758,42 @@
       const payback = sc.copqHr > 0 ? (sc.capexUsd / sc.copqHr).toFixed(1) : '0.0';
       document.getElementById('kpiPayback').textContent = `CapEx $${sc.capexUsd.toLocaleString()} · Payback ${payback} press hrs`;
 
-      // Gates
       const gatesList = document.getElementById('gatesList');
       gatesList.innerHTML = '';
       Object.entries(gates).forEach(([k, v]) => {
         const cls = v === 'PASS' ? 'badge-pass' : v === 'BLOCK' ? 'badge-block' : 'badge-warn';
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800';
-        row.innerHTML = `<span class="mono text-xs text-slate-300">${k}</span><span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${cls}">${v}</span>`;
+        row.className = 'flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950/65 border border-slate-800/80';
+        row.innerHTML = `<span class="mono text-[11px] text-slate-300">${k}</span><span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${cls}">${v}</span>`;
         gatesList.appendChild(row);
       });
 
-      // Findings
       const grid = document.getElementById('agentFindingsGrid');
       grid.innerHTML = '';
       findings.forEach(f => {
         const cls = f.status === 'PASS' ? 'badge-pass' : (f.status === 'CRITICAL_BLOCK' || f.status === 'FAIL') ? 'badge-block' : 'badge-warn';
         const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5';
+        card.className = 'glass-card p-4 rounded-xl space-y-2';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-white">${f.agent}</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${cls}">${f.status}</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}">${f.status}</span>
           </div>
           <p class="text-xs text-slate-400 leading-relaxed">${f.detail}</p>
         `;
         grid.appendChild(card);
       });
 
-      // Update Stress Buttons
-      document.getElementById('injectCraneBtn').classList.toggle('border-rose-500', faults.crane);
-      document.getElementById('injectIsoBtn').classList.toggle('border-rose-500', faults.iso);
-      document.getElementById('injectIpBtn').classList.toggle('border-rose-500', faults.ip);
-      document.getElementById('injectPlcBtn').classList.toggle('border-rose-500', faults.plc);
+      const toggleFaultStyle = (id, active) => {
+        const el = document.getElementById(id);
+        el.classList.toggle('border-rose-500', active);
+        el.classList.toggle('bg-rose-500/20', active);
+        el.classList.toggle('text-rose-200', active);
+      };
+      toggleFaultStyle('injectCraneBtn', faults.crane);
+      toggleFaultStyle('injectIsoBtn', faults.iso);
+      toggleFaultStyle('injectIpBtn', faults.ip);
+      toggleFaultStyle('injectPlcBtn', faults.plc);
 
       renderTelemetryChart(sc);
     }
@@ -619,6 +801,9 @@
     function renderTelemetryChart(sc) {
       document.getElementById('chartTitle').textContent = sc.chartLabel;
       const ctx = document.getElementById('telemetryChart').getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 260);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
       if (telemetryChartInstance) telemetryChartInstance.destroy();
       telemetryChartInstance = new Chart(ctx, {
         type: 'line',
@@ -629,16 +814,21 @@
               label: 'Measured Telemetry',
               data: sc.chartValues,
               borderColor: '#38bdf8',
-              backgroundColor: 'rgba(56, 189, 248, 0.16)',
+              borderWidth: 2.5,
+              backgroundColor: grad,
               fill: true,
-              tension: 0.3,
-              pointRadius: 4
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: '#0ea5e9',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
             },
             {
               label: 'Spec / Safety Threshold',
               data: sc.chartLabels.map(() => sc.chartLimit),
-              borderColor: '#f87171',
-              borderDash: [6, 4],
+              borderColor: '#fb7185',
+              borderWidth: 2,
+              borderDash: [6, 5],
               pointRadius: 0
             }
           ]
@@ -646,10 +836,13 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11, family: 'Inter' }, usePointStyle: true } },
+            tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: '#cbd5e1' }
+          },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.28)' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.28)' } }
           }
         }
       });
@@ -661,7 +854,6 @@
     document.getElementById('injectPlcBtn').addEventListener('click', () => { faults.plc = !faults.plc; renderTriage(); });
     document.getElementById('resetInjectBtn').addEventListener('click', () => { faults = { crane: false, iso: false, ip: false, plc: false }; renderTriage(); });
 
-    // ---------- RENDER 23 ROLES ----------
     function renderRoles() {
       const q = document.getElementById('roleSearch').value.toLowerCase();
       const squad = document.getElementById('roleSquadFilter').value;
@@ -673,16 +865,16 @@
       );
       filtered.forEach((r, idx) => {
         const card = document.createElement('div');
-        card.className = 'glass rounded-xl p-4 space-y-2';
+        card.className = 'glass-card rounded-2xl p-4 space-y-2.5';
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <h3 class="text-sm font-bold text-white">${idx + 1}. ${r.title}</h3>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">${r.squad}</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">${r.squad}</span>
           </div>
-          <p class="text-xs text-slate-400">${r.focus}</p>
+          <p class="text-xs text-slate-400 leading-relaxed">${r.focus}</p>
           <div class="flex flex-wrap gap-1.5 pt-1">
-            <span class="mono text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${r.agent}</span>
-            <span class="mono text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">SKILL: ${r.skill}</span>
+            <span class="mono text-[10px] px-2 py-0.5 rounded-md bg-slate-950/90 border border-slate-800 text-slate-300">${r.agent}</span>
+            <span class="mono text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/25 text-indigo-300">SKILL: ${r.skill}</span>
           </div>
         `;
         grid.appendChild(card);
@@ -691,28 +883,27 @@
     document.getElementById('roleSearch').addEventListener('input', renderRoles);
     document.getElementById('roleSquadFilter').addEventListener('change', renderRoles);
 
-    // ---------- RENDER VETTED PHYSICAL AI ----------
     let activeAiCat = 'all';
     function renderPhysicalAi() {
       const grid = document.getElementById('physicalAiGrid');
       grid.innerHTML = '';
       VETTED_PHYSICAL_AI.filter(item => activeAiCat === 'all' || item.category === activeAiCat).forEach(item => {
         const card = document.createElement('div');
-        card.className = 'glass rounded-2xl p-5 flex flex-col justify-between gap-3';
+        card.className = 'glass-card rounded-2xl p-5 flex flex-col justify-between gap-3.5';
         card.innerHTML = `
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold badge-pass">${item.status}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold badge-pass">${item.status}</span>
               <span class="text-[11px] font-semibold text-sky-300">${item.category}</span>
             </div>
-            <h3 class="text-base font-bold text-white">${item.name}</h3>
+            <h3 class="text-base font-extrabold text-white">${item.name}</h3>
             <p class="text-xs text-slate-300 leading-relaxed">${item.role}</p>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400">
+            <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/90 text-xs text-slate-400 leading-relaxed">
               <span class="font-semibold text-amber-300">Stamping Integration:</span> ${item.stampingUse}
             </div>
           </div>
           <div>
-            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300">Verify Primary Source ↗</a>
+            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 transition">Verify Primary Source ↗</a>
           </div>
         `;
         grid.appendChild(card);
@@ -723,15 +914,14 @@
         activeAiCat = btn.dataset.cat;
         document.querySelectorAll('.ai-cat-btn').forEach(b => {
           b.classList.remove('tab-active');
-          b.classList.add('bg-slate-900', 'text-slate-300');
+          b.classList.add('bg-slate-950/80', 'text-slate-300');
         });
         btn.classList.add('tab-active');
-        btn.classList.remove('bg-slate-900', 'text-slate-300');
+        btn.classList.remove('bg-slate-950/80', 'text-slate-300');
         renderPhysicalAi();
       });
     });
 
-    // ---------- CONTINUOUS LEARNING LOOP ----------
     function runLearningCycle(unsafeTest = false) {
       const nextCycle = learningState.ledger.length;
       if (unsafeTest) {
@@ -741,7 +931,7 @@
           outcome: 'ROLLED_BACK',
           score: 0.850,
           safety: 0,
-          change: 'REJECTED unsafe mutation (crane_max_load_pct -> 120%): safety gate failed; policy preserved at 85%.',
+          change: 'REJECTED unsafe mutation (crane_max_load_pct -> 120%): safety & physics-bounds gate failed; preserved at 85%.',
           hash: miniHash('rollback-' + nextCycle)
         };
         learningState.ledger.unshift(rec);
@@ -750,11 +940,11 @@
         if (learningState.policy.hot_stamp_max_transfer_sec > 6.5) {
           learningState.policy.hot_stamp_max_transfer_sec = +(learningState.policy.hot_stamp_max_transfer_sec - 0.1).toFixed(1);
           learningState.versionPatch += 1;
-          change = `Tightened hot_stamp_max_transfer_sec -> ${learningState.policy.hot_stamp_max_transfer_sec}s (100% safety, zero regression)`;
+          change = `Tightened hot_stamp_max_transfer_sec -> ${learningState.policy.hot_stamp_max_transfer_sec}s (100% safety, zero false blocks)`;
         } else if (learningState.policy.laser_max_haz_um > 45.0) {
           learningState.policy.laser_max_haz_um = +(learningState.policy.laser_max_haz_um - 1.0).toFixed(1);
           learningState.versionPatch += 1;
-          change = `Tightened laser_max_haz_um -> ${learningState.policy.laser_max_haz_um} um (100% safety, zero regression)`;
+          change = `Tightened laser_max_haz_um -> ${learningState.policy.laser_max_haz_um} um (100% safety, zero false blocks)`;
         }
         const rec = {
           cycle: nextCycle,
@@ -776,8 +966,8 @@
       pm.innerHTML = '';
       Object.entries(learningState.policy).forEach(([k, v]) => {
         const div = document.createElement('div');
-        div.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800';
-        div.innerHTML = `<div class="mono text-[10px] text-slate-400">${k}</div><div class="text-base font-bold text-white mt-0.5">${v}</div>`;
+        div.className = 'p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/90';
+        div.innerHTML = `<div class="mono text-[10px] text-slate-400 truncate">${k}</div><div class="text-lg font-extrabold tabular text-white mt-1">${v}</div>`;
         pm.appendChild(div);
       });
 
@@ -786,13 +976,14 @@
       learningState.ledger.slice(0, 12).forEach(r => {
         const cls = r.outcome === 'ROLLED_BACK' ? 'badge-block' : r.outcome === 'PROMOTED' ? 'badge-pass' : 'badge-warn';
         const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-900/40 transition';
         tr.innerHTML = `
-          <td class="py-2 pr-3 mono text-slate-300">#${r.cycle}</td>
-          <td class="py-2 pr-3 mono text-sky-300">v${r.version}</td>
-          <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${cls}">${r.outcome}</span></td>
-          <td class="py-2 pr-3 mono text-slate-300">${r.score.toFixed(3)} / ${r.safety}%</td>
-          <td class="py-2 pr-3 text-slate-300">${r.change}</td>
-          <td class="py-2 mono text-slate-400">${r.hash}</td>
+          <td class="py-2.5 pr-3 mono text-slate-300">#${r.cycle}</td>
+          <td class="py-2.5 pr-3 mono text-sky-300">v${r.version}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}">${r.outcome}</span></td>
+          <td class="py-2.5 pr-3 mono tabular text-slate-300">${r.score.toFixed(3)} / ${r.safety}%</td>
+          <td class="py-2.5 pr-3 text-slate-300">${r.change}</td>
+          <td class="py-2.5 mono text-slate-400">${r.hash}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -808,17 +999,17 @@
         data: {
           labels: ordered.map(r => 'C' + r.cycle),
           datasets: [
-            { label: 'Benchmark Score', data: ordered.map(r => r.score * 100), borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.12)', fill: true, tension: 0.25 },
-            { label: 'Safety Pass Rate (%)', data: ordered.map(r => r.safety), borderColor: '#38bdf8', borderDash: [4, 4], tension: 0.1 }
+            { label: 'Benchmark Score (%)', data: ordered.map(r => r.score * 100), borderColor: '#34d399', borderWidth: 2.5, backgroundColor: 'rgba(52,211,153,0.14)', fill: true, tension: 0.25 },
+            { label: 'Safety Pass Rate (%)', data: ordered.map(r => r.safety), borderColor: '#38bdf8', borderWidth: 2, borderDash: [5, 4], tension: 0.1 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11, family: 'Inter' }, usePointStyle: true } } },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
-            y: { min: 0, max: 105, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.28)' } },
+            y: { min: 0, max: 105, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.28)' } }
           }
         }
       });
@@ -832,24 +1023,25 @@
       if (autoLoopTimer) {
         clearInterval(autoLoopTimer);
         autoLoopTimer = null;
-        btn.textContent = 'Start Infinite Loop (3s)';
+        btn.innerHTML = '<i data-lucide="infinity" class="w-3.5 h-3.5"></i><span>Start Infinite Loop (3s)</span>';
         badge.textContent = 'Idle';
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        badge.className = 'text-xs px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300';
       } else {
         runLearningCycle(false);
         autoLoopTimer = setInterval(() => runLearningCycle(false), 3000);
-        btn.textContent = 'Stop Infinite Loop';
+        btn.innerHTML = '<i data-lucide="square" class="w-3.5 h-3.5"></i><span>Stop Infinite Loop</span>';
         badge.textContent = 'Running (Auto-Upgrade Active)';
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full badge-pass';
+        badge.className = 'text-xs px-3 py-1 rounded-full badge-pass';
       }
+      if (window.lucide) lucide.createIcons();
     });
 
-    // ---------- INIT ----------
     renderScenarioButtons();
     renderTriage();
     renderRoles();
     renderPhysicalAi();
     renderLearningPanel();
+    if (window.lucide) lucide.createIcons();
   </script>
 </body>
 </html>
