@@ -1,0 +1,73 @@
+"""Authoritative deterministic stamping & post-processing engineering modules (v5.0)."""
+
+from .blanking import (
+    BLANKING_PROFILE_VERSION,
+    BlankingInput,
+    BlankingResult,
+    BlankingThresholdProfile,
+    default_blanking_profile,
+    evaluate_blanking,
+)
+from .hot_stamping import (
+    HOT_STAMPING_MODULE_VERSION,
+    HOT_STAMPING_PROFILE_VERSION,
+    HotStampingInput,
+    HotStampingResult,
+    HotStampingThresholdProfile,
+    default_hot_stamping_profile,
+    evaluate_hot_stamping,
+)
+from .tandem import (
+    TANDEM_MODULE_VERSION,
+    TANDEM_PROFILE_VERSION,
+    InterPressTransferInput,
+    TandemInput,
+    TandemResult,
+    TandemStationInput,
+    TandemThresholdProfile,
+    default_tandem_profile,
+    evaluate_tandem,
+)
+from .transfer import (
+    TRANSFER_MODULE_VERSION,
+    TRANSFER_PROFILE_VERSION,
+    TransferInput,
+    TransferResult,
+    TransferStationInput,
+    TransferThresholdProfile,
+    default_transfer_profile,
+    evaluate_transfer,
+)
+
+__all__ = [
+    "BLANKING_PROFILE_VERSION",
+    "BlankingInput",
+    "BlankingResult",
+    "BlankingThresholdProfile",
+    "default_blanking_profile",
+    "evaluate_blanking",
+    "TANDEM_MODULE_VERSION",
+    "TANDEM_PROFILE_VERSION",
+    "InterPressTransferInput",
+    "TandemInput",
+    "TandemResult",
+    "TandemStationInput",
+    "TandemThresholdProfile",
+    "default_tandem_profile",
+    "evaluate_tandem",
+    "TRANSFER_MODULE_VERSION",
+    "TRANSFER_PROFILE_VERSION",
+    "TransferInput",
+    "TransferResult",
+    "TransferStationInput",
+    "TransferThresholdProfile",
+    "default_transfer_profile",
+    "evaluate_transfer",
+    "HOT_STAMPING_MODULE_VERSION",
+    "HOT_STAMPING_PROFILE_VERSION",
+    "HotStampingInput",
+    "HotStampingResult",
+    "HotStampingThresholdProfile",
+    "default_hot_stamping_profile",
+    "evaluate_hot_stamping",
+]
