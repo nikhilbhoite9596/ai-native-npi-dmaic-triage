@@ -1,56 +1,60 @@
 # AI-Native Stamping DMAIC & NPI Agentic Triage
 
-A zero-dependency Python 3.10+ reference implementation demonstrating **parallel multi-agent operations triage** paired with **deterministic "Evals-Over-Roadmaps" governance gates** for high-volume hardware New Product Introduction (NPI) and manufacturing process engineering.
+> **Live Interactive Demo:** [nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
 
-Designed as a public, non-proprietary portfolio artifact by **Nikhil Bhoite**, this repository illustrates how Industrial Engineering and Statistical Process Control (`Cp`/`Cpk`, DMAIC) translate directly into verifiable guardrails for AI-assisted program management. All telemetry, press-line measurements, and supplier records are 100% synthetic.
+A zero-dependency Python 3.10+ reference implementation and browser Command Center demonstrating **parallel multi-agent operations triage** paired with **deterministic "Evals-Over-Roadmaps" governance gates** for high-volume hardware New Product Introduction (NPI) and stamping process engineering.
+
+Designed as a public, non-proprietary portfolio artifact by **Nikhil Bhoite**, this repository translates Industrial Engineering, Statistical Process Control (one-sided `Ppu`, two-sided `Cp`/`Cpk`, Nelson Rule 3 stability checks), OEE/Takt commissioning analytics, and Stamping Tool & Die physics into verifiable guardrails for AI-assisted program management. All telemetry, press-line measurements, and supplier records are 100% synthetic.
 
 ## Why "Evals Over Roadmaps"?
 
-In physical-world hardware launches, unverified AI recommendations cannot go straight to the factory floor. Traditional roadmaps assume linear human workflows; AI-native operations require **parallel specialist execution** bounded by **deterministic pass/fail evaluation gates** and an immutable audit trail before any tooling change, CapEx spend, or line release occurs.
+In physical-world hardware launches, unverified AI recommendations cannot go straight to the factory floor. Traditional roadmaps assume linear human workflows; AI-native operations require **parallel specialist execution** bounded by **metric-aware deterministic evaluation gates**, **computed evidence confidence** (no hardcoded scores), and an immutable SHA-256 audit trail before any tooling rework, CapEx spend, or line release occurs.
 
 ## System Architecture
 
 ```mermaid
 flowchart TD
-    S["Synthetic Stamping SPC Scenario"] --> P["Parallel Orchestrator (ThreadPoolExecutor)"]
-    P --> A1["Agent 1: SPC & Telemetry (Measure)"]
-    P --> A2["Agent 2: DMAIC Formability & Process (Analyze)"]
-    P --> A3["Agent 3: NPI & Supplier Risk (Improve)"]
-    A1 --> A4["Agent 4: Executive Readout (Control / Optional LLM Hook)"]
+    S["Synthetic Stamping SPC / OEE Scenario"] --> P["Parallel Orchestrator (ThreadPoolExecutor)"]
+    P --> A1["Agent 1: SPC & OEE Telemetry"]
+    P --> A2["Agent 2: Tool & Die Formability"]
+    P --> A3["Agent 3: NPI & Supplier Risk"]
+    A1 --> C["Dynamic Evidence Confidence (n, signals, stability)"]
+    A1 --> A4["Agent 4: Executive Readout (Optional LLM Hook)"]
     A2 --> A4
     A3 --> A4
+    C --> A4
     A4 --> G["GovernanceEngine: 5 Deterministic Eval Gates"]
     G --> H["SHA-256 Chained Audit Log"]
     H --> D1["AUTO_APPROVED"]
-    H --> D2["REQUIRES_HUMAN_SIGNOFF"]
+    H --> D2["HUMAN_SIGNOFF"]
     H --> D3["BLOCKED_BY_EVAL"]
 ```
 
-## Deterministic Eval Gates
+## Metric-Aware Deterministic Eval Gates
 
-Every agentic triage run is evaluated by `GovernanceEngine` against five explicit rules before a final disposition is issued:
+Every triage run is evaluated by `GovernanceEngine` against five explicit rules before a final disposition is issued:
 
-| Gate Name | Default Rule | Triggered Status | Operational Purpose |
+| Gate Name | Deterministic Rule | Triggered Status | Engineering Rationale |
 | :--- | :--- | :--- | :--- |
-| Statistical Capability Gate | `Cpk >= 1.33` | `HUMAN_REVIEW` | Blocks automated release when process capability falls below floor |
-| Agent Confidence Threshold | `confidence >= 0.88` | `BLOCKED` | Hard-stops low-confidence recommendations from reaching the line |
-| CapEx Spend Guardrail | `cost <= $15,000` | `HUMAN_REVIEW` | Routes tooling rework or vendor expedites above ceiling to OPM sign-off |
-| IP & Data Boundary Check | Synthetic flag + regex scan | `BLOCKED` | Prevents restricted tokens or proprietary identifiers from leaking |
-| Containment & Rollback Plan | `>= 2` concrete steps | `BLOCKED` | Ensures every corrective action includes verifiable containment |
+| SPC Capability & Stability Gate | Dimensional CTQs: stable (no Nelson Rule 3 trend) and `Ppu`/`Cpk >= 1.33` | `HUMAN_REVIEW` | Prevents invalid `Cpk` claims on drifting processes (e.g., one-sided panel thinning) |
+| Takt & OEE Readiness Gate | Throughput CTQs: `Takt >= 95%` and `OEE >= 85%` | `HUMAN_REVIEW` | Evaluates press SPM by OEE/takt loss rather than misapplying dimensional `Cpk` |
+| Computed Confidence Threshold | Dynamic score from sample size `n`, signal completeness, and stability `>= 82%` | `BLOCKED` | Hard-stops automated decisions when sample size is small or key sign-offs are missing |
+| CapEx Spend Guardrail | Corrective cost `<= $15,000` | `HUMAN_REVIEW` | Routes tooling rework or vendor expedites above ceiling to OPM sign-off |
+| IP Boundary & Containment Gates | Synthetic boundary + zero restricted tokens + `>= 2` containment steps | `BLOCKED` | Protects proprietary data and ensures reversible containment before release |
 
 ## Quickstart & CLI Usage
 
-No external packages or API keys are required. Clone the repository and run directly with Python 3.10+:
+Zero external dependencies (Python 3.10+ standard library only). Clone and run immediately:
 
 ```bash
-# Run all three synthetic manufacturing scenarios
+# Run all three synthetic stamping & NPI scenarios
 python3 dmaic_agentic_triage.py --scenario all
 
-# Run a single scenario with a custom CapEx auto-approve ceiling
+# Run homeline commissioning with a higher CapEx auto-approve limit
 python3 dmaic_agentic_triage.py --scenario homeline_oee --capex-limit 25000
 
-# Tighten the confidence floor and export a SHA-256 chained JSON audit log
-python3 dmaic_agentic_triage.py --scenario transfer_split --confidence-gate 0.90 --export-audit audit_log.json
+# Tighten the computed confidence floor and export a SHA-256 chained audit log
+python3 dmaic_agentic_triage.py --scenario transfer_split --confidence-gate 0.85 --export-audit audit_log.json
 
 # Emit machine-readable JSON for CI/CD or downstream dashboards
 python3 dmaic_agentic_triage.py --scenario all --json
@@ -61,57 +65,56 @@ python3 dmaic_agentic_triage.py --scenario all --json
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--scenario` | `all` | Scenario to execute: `transfer_split`, `homeline_oee`, `supplier_bom`, or `all` |
-| `--confidence-gate` | `0.88` | Minimum model confidence (`0.0`–`1.0`) required to pass without hard block |
+| `--confidence-gate` | `0.82` | Minimum computed confidence (`0.0`–`1.0`) required before hard block |
 | `--capex-limit` | `15000.0` | Maximum corrective spend in USD eligible for auto-approval |
-| `--cpk-floor` | `1.33` | Minimum `Cpk` capability floor before quality sign-off is required |
+| `--cpk-floor` | `1.33` | Minimum `Ppu`/`Cpk` capability floor before quality sign-off is required |
 | `--export-audit` | `None` | File path to write the SHA-256 chained JSON audit log |
 | `--json` | `False` | Print structured JSON output to stdout instead of the formatted CLI brief |
 
-## Synthetic Scenarios & Sample Output
+## Synthetic Scenarios & Verified Output
 
-Running `python3 dmaic_agentic_triage.py --scenario all` exercises all three governance outcomes out of the box:
+Running `python3 dmaic_agentic_triage.py --scenario all` exercises all three governance dispositions out of the box:
 
-| Scenario Key | Physical-World Problem | Real Computed `Cpk` | Cost / Conf | Disposition |
+| Scenario Key | Engineering Domain | Primary Metric | Computed Conf | Disposition |
 | :--- | :--- | :--- | :--- | :--- |
-| `transfer_split` | Transfer Die Line 4 — Split & Thinning Drift | `0.24` (4 UCL breaches) | `$12,400` / `91%` | `REQUIRES_HUMAN_SIGNOFF` |
-| `homeline_oee` | Tandem Press Homeline Commissioning — OEE Bottleneck | `0.92` | `$21,500` / `85%` | `BLOCKED_BY_EVAL` |
-| `supplier_bom` | Tier-1 Progressive Die Vendor Slip — Launch Risk | `2.90` | `$14,800` / `93%` | `AUTO_APPROVED` |
+| `transfer_split` | Transfer Die Line 4 — Thinning/Split Drift | `Ppu = 0.24` (Nelson Rule 3 unstable; 4 UCL breaches) | `84.4%` (`n=12`) | `REQUIRES_HUMAN_SIGNOFF` |
+| `homeline_oee` | Tandem Press Commissioning — OEE Bottleneck | `Takt = 80.6%`, `OEE = 72.3%` (missing 3D sim sign-off) | `73.4%` (`n=12`) | `BLOCKED_BY_EVAL` |
+| `supplier_bom` | Tier-1 Progressive Die Insert #7 Post-EDM | `Cpk = 3.50` (30-pc CMM, 59 HRC, 88% blueing) | `100.0%` (`n=30`) | `AUTO_APPROVED` |
 
 ### Excerpted Terminal Output (`transfer_split`)
 
 ```text
-==============================================================================
+================================================================================
 SCENARIO   : Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)
-DISPOSITION: REQUIRES_HUMAN_SIGNOFF  |  COST: $12,400  |  CONF: 91%
-AUDIT HASH : 38464e5bb9535d9b  |  UTC: 2026-12-20T02:49:07+00:00
-==============================================================================
+DISPOSITION: REQUIRES_HUMAN_SIGNOFF  |  COST: $12,400  |  CONF: 84.4% (n=0.40, sig=1.00, stab=0.88)
+AUDIT HASH : 9f7da4c096daee55  |  UTC: 2026-12-20T04:44:12+00:00
+================================================================================
 
 [PARALLEL 4-AGENT SHARDS]
-  - Agent 1 · SPC & Telemetry (Measure / Data Ingest)
-    Analyzed 12 Max Panel Thinning samples (mean=20.192%, stdev=2.505%, Cpk=0.24). Spec breaches: 4 (L9, L10, L11, L12).
-  - Agent 2 · DMAIC Formability & Process (Analyze / Root Cause)
-    Correlated thinning drift at Station 3 Draw Bead with +9.0% blank-holder tonnage variance and Grade-B drop (-14% viscosity) starting at L9.
+  - Agent 1 · SPC & OEE Telemetry (Measure / Data Ingest)
+    Analyzed 12 Max Panel Thinning samples (mean=20.192%, stdev=2.505%, Ppu=0.24; UNSTABLE (Nelson Rule 3 trend detected; Cpk invalid)). Spec breaches: 4 (L9, L10, L11, L12).
+  - Agent 2 · Tool & Die Formability (Analyze / Stamping Physics)
+    Correlated Station 3 Draw Bead thinning drift from L9 with incoming coil cert shift (YS +28 MPa, n-value 0.21 -> 0.18, r-bar -0.14), FLD margin down to 2.1%, cushion pressure +9.0%, and Grade-B viscosity drop (-14%); early draw-bead galling/pickup.
   - Agent 3 · NPI & Supplier Risk (Improve / Schedule Mitigation)
     Containment avoids ~36h line stoppage; backup coil supplier holds 48h buffer stock (net SOP slip: 0 days).
   - Agent 4 · Executive Readout (Control / OPM Decision Brief)
-    Synthesized 3 specialist shards for 'Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)'. Estimated corrective cost: $12,400 | Model confidence: 91% | Scrap delta: 1.1% -> 4.6%.
+    Synthesized 3 specialist shards for 'Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)'. Estimated corrective cost: $12,400 | Computed confidence: 84.4% | Scrap delta: 1.1% -> 4.6%.
 
 [DETERMINISTIC EVAL GATES]
-  [HUMAN_REVIEW] Statistical Capability Gate    -> Cpk=0.24 < 1.33; quality sign-off required
-  [PASS        ] Agent Confidence Threshold     -> 91% >= 88%
-  [PASS        ] CapEx Spend Guardrail          -> $12,400 <= $15,000 limit
-  [PASS        ] IP & Data Boundary Check       -> Verified synthetic boundary; zero restricted tokens
-  [PASS        ] Containment & Rollback Plan    -> 4 actionable containment steps verified
+  [HUMAN_REVIEW] SPC Capability & Stability Gate  -> Unstable (Nelson trend / breaches); Ppu=0.24 < 1.33; quality sign-off required
+  [PASS        ] Computed Confidence Threshold    -> 84.4% >= 82%
+  [PASS        ] CapEx Spend Guardrail            -> $12,400 <= $15,000 limit
+  [PASS        ] IP & Data Boundary Check         -> Verified synthetic boundary; zero restricted tokens
+  [PASS        ] Containment & Rollback Plan      -> 5 actionable containment steps verified
 ```
 
-## Extending with a Live LLM Provider
+## Repository Structure
 
-The orchestrator (`execute_triage_workflow`) accepts an optional `llm_hook(scenario, upstream_reports) -> AgentReport` callable. You can wire Agent 4 to Gemini, Claude, or OpenAI for live executive synthesis while keeping Agents 1–3, `compute_spc_stats`, `GovernanceEngine`, and the SHA-256 audit chain strictly deterministic.
-
-## Interactive Browser Companion
-
-Pair this script with `ai_npi_agentic_command_center.html` (hostable directly on GitHub Pages) for a live interactive demo featuring SPC control charts, toggleable eval gates, and an immutable browser audit log.
+- `dmaic_agentic_triage.py` — Zero-dependency Python 3.10+ CLI & parallel 4-agent orchestrator (supports optional `llm_hook` for live Gemini/Claude/OpenAI executive synthesis while keeping deterministic eval gates enforced).
+- `index.html` — Single-file interactive browser Command Center served live via GitHub Pages.
+- `.github/workflows/ci.yml` — Automated GitHub Actions CI verifying all three scenarios and JSON schema output on every push.
+- `LICENSE` — MIT License.
 
 ## Data & IP Notice
 
-All datasets, lot numbers, tooling names, and financial figures in this repository are synthetically generated for architectural demonstration and contain zero proprietary or employer-confidential information.
+All datasets, coil lot numbers, tooling names, and financial figures in this repository are synthetically generated for architectural demonstration and contain zero proprietary or employer-confidential information.

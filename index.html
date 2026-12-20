@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI-Native NPI &amp; DMAIC Agentic Command Center</title>
+  <title>AI-Native NPI &amp; Stamping DMAIC Command Center</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,15 +26,14 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
-  <!-- Header -->
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            PORTFOLIO ARTIFACT · SYNTHETIC DATA
+            STAFF EDITION · SYNTHETIC DATA
           </span>
-          <span class="text-xs text-slate-400">Evals-Over-Roadmaps Architecture</span>
+          <span class="text-xs text-slate-400">Evals-Over-Roadmaps · One-Sided Ppu, Nelson Rules &amp; OEE Gates</span>
         </div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
           AI-Native NPI &amp; Stamping DMAIC Command Center
@@ -54,35 +53,32 @@
     </div>
   </header>
 
-  <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-emerald-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-xl text-sm max-w-sm"></div>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- TAB 1: AGENTIC DEPARTMENT SIMULATOR -->
     <section id="panel-swarm" class="space-y-6">
-      <!-- Scenario & Control Bar -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
         <div class="lg:col-span-5">
           <label for="scenarioSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Synthetic Physical-World Scenario
           </label>
           <select id="scenarioSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-            <option value="transfer_split">Transfer Die Line 4 — Split &amp; Thinning Drift (NPI Ramp)</option>
-            <option value="homeline_oee">Tandem Press Homeline Commissioning — OEE Bottleneck</option>
-            <option value="supplier_bom">Tier-1 Progressive Die Vendor Slip — Launch Schedule Risk</option>
+            <option value="transfer_split">Transfer Die Line 4 — Split &amp; Thinning Drift (One-Sided Ppu)</option>
+            <option value="homeline_oee">Tandem Press Homeline Commissioning — OEE / Takt Bottleneck</option>
+            <option value="supplier_bom">Tier-1 Progressive Die Insert #7 — 30-pc CMM &amp; T2 Buy-Off</option>
           </select>
         </div>
         <div class="lg:col-span-3">
           <label for="confidenceSlider" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Eval Confidence Gate: <span id="confidenceVal" class="text-emerald-400 font-bold">88%</span>
+            Computed Confidence Gate: <span id="confidenceVal" class="text-emerald-400 font-bold">82%</span>
           </label>
-          <input id="confidenceSlider" type="range" min="70" max="98" value="88" class="w-full accent-emerald-500 cursor-pointer" />
+          <input id="confidenceSlider" type="range" min="65" max="98" value="82" class="w-full accent-emerald-500 cursor-pointer" />
         </div>
         <div class="lg:col-span-2">
           <label for="capexLimit" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Auto-Approve CapEx
           </label>
-          <select id="capexLimit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <select id="capexLimit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
             <option value="10000">$10,000</option>
             <option value="15000" selected>$15,000</option>
             <option value="25000">$25,000</option>
@@ -95,44 +91,39 @@
         </div>
       </div>
 
-      <!-- KPI Strip -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400 font-medium">Process Capability (Cpk)</p>
-          <p id="kpi-cpk" class="text-2xl font-bold text-amber-400 mt-1">1.08</p>
-          <p class="text-xs text-slate-500 mt-1">Target floor: &ge; 1.33</p>
+          <p id="kpi-primary-label" class="text-xs text-slate-400 font-medium">One-Sided Ppu (Unstable)</p>
+          <p id="kpi-primary-val" class="text-2xl font-bold text-amber-400 mt-1">0.24</p>
+          <p id="kpi-primary-sub" class="text-xs text-slate-500 mt-1">Nelson Rule 3 trend · Target &ge; 1.33</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400 font-medium">Scrap / Yield Impact</p>
-          <p id="kpi-scrap" class="text-2xl font-bold text-rose-400 mt-1">4.6%</p>
-          <p class="text-xs text-slate-500 mt-1">Baseline: 1.1%</p>
+          <p class="text-xs text-slate-400 font-medium">Computed Confidence</p>
+          <p id="kpi-conf" class="text-2xl font-bold text-emerald-400 mt-1">84.4%</p>
+          <p id="kpi-conf-sub" class="text-xs text-slate-500 mt-1">n=0.40 · sig=1.00 · stab=0.88</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400 font-medium">Est. Triage Compression</p>
-          <p id="kpi-speed" class="text-2xl font-bold text-emerald-400 mt-1">14h &rarr; 18m</p>
-          <p class="text-xs text-slate-500 mt-1">4 parallel specialist agents</p>
+          <p class="text-xs text-slate-400 font-medium">Scrap / Cost Impact</p>
+          <p id="kpi-scrap" class="text-2xl font-bold text-rose-400 mt-1">4.6% · $12.4K</p>
+          <p id="kpi-scrap-sub" class="text-xs text-slate-500 mt-1">Baseline scrap: 1.1%</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <p class="text-xs text-slate-400 font-medium">Governance Gate Status</p>
           <p id="kpi-gate" class="text-2xl font-bold text-sky-400 mt-1">READY</p>
-          <p id="kpi-gate-sub" class="text-xs text-slate-500 mt-1">Awaiting swarm execution</p>
+          <p id="kpi-gate-sub" class="text-xs text-slate-500 mt-1">Click Run Swarm to evaluate</p>
         </div>
       </div>
 
-      <!-- Parallel Agent Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="agentGrid">
-        <!-- Populated via JS -->
-      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="agentGrid"></div>
 
-      <!-- SPC Chart + Executive Brief -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 id="chartTitle" class="text-base font-semibold text-white">Synthetic SPC Control Chart — Max Thinning (%)</h2>
-              <p id="chartSub" class="text-xs text-slate-400">12 consecutive stamping press lots vs. Upper Control Limit (UCL)</p>
+              <h2 id="chartTitle" class="text-base font-semibold text-white">Synthetic SPC Control Chart — Max Panel Thinning (%)</h2>
+              <p id="chartSub" class="text-xs text-slate-400">12 consecutive coil lots vs. 22.0% One-Sided Upper Spec Limit (USL)</p>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Live Telemetry</span>
+            <span id="chartBadge" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">Nelson Rule 3</span>
           </div>
           <div class="relative h-72">
             <canvas id="spcChart"></canvas>
@@ -162,13 +153,12 @@
       </div>
     </section>
 
-    <!-- TAB 2: EVALS & GOVERNANCE -->
     <section id="panel-governance" class="hidden space-y-6">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-lg font-bold text-white">Evals-Over-Roadmaps Governance Matrix</h2>
-            <p class="text-sm text-slate-400">Deterministic quality and security gates that every agentic recommendation must pass before hitting the factory floor.</p>
+            <h2 class="text-lg font-bold text-white">Metric-Aware Evals-Over-Roadmaps Governance Matrix</h2>
+            <p class="text-sm text-slate-400">Deterministic quality, OEE/Takt, confidence, CapEx, and IP gates enforced before factory-floor release.</p>
           </div>
           <button id="resetGatesBtn" class="text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
             Reset Default Gates
@@ -198,10 +188,8 @@
       </div>
     </section>
 
-    <!-- TAB 3: 2-WEEK CAREER SPRINT & EXPONENTIAL TEAM SCORECARD -->
     <section id="panel-sprint" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Live Researched Austin Exponential Targets -->
         <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
@@ -219,7 +207,6 @@
           <div id="targetRolesList" class="space-y-3"></div>
         </div>
 
-        <!-- Give-Up-Faster Sprint Calculator + Exponential Vetting Scorecard -->
         <div class="lg:col-span-5 space-y-6">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <h2 class="text-base font-bold text-white">2-Week "Give Up Faster" Sprint Evaluator</h2>
@@ -259,138 +246,123 @@
     const SCENARIOS = {
       transfer_split: {
         title: "Transfer Die Line 4 — Split & Thinning Drift (NPI Ramp)",
-        cpk: 1.08,
-        scrap: "4.6%",
-        speed: "14h → 18m",
+        specType: "one_sided_upper",
+        primaryLabel: "One-Sided Ppu (Unstable)",
+        primaryVal: "0.24",
+        primarySub: "Nelson Rule 3 trend · Cpk invalid · Target ≥ 1.33",
+        primaryPass: false,
+        computedConf: 84.4,
+        confSub: "n=0.40 · sig=1.00 · stab=0.88",
+        scrap: "4.6% · $12.4K",
+        scrapSub: "Baseline scrap: 1.1%",
         estCost: 12400,
-        modelConfidence: 91,
-        chartTitle: "Synthetic SPC Control Chart — Max Thinning (%) on Transfer Die #4",
-        chartSub: "12 consecutive coil lots vs. 22.0% Upper Control Limit (UCL)",
-        ucl: 22.0,
-        lcl: 14.0,
+        chartTitle: "Synthetic SPC Chart — Max Panel Thinning (%) on Transfer Die #4",
+        chartSub: "12 consecutive coil lots vs. 22.0% One-Sided Upper Spec Limit (USL)",
+        chartBadge: "Nelson Rule 3 Drift",
+        thresholdLabel: "One-Sided USL (22.0%)",
+        thresholdVal: 22.0,
         unit: "%",
         labels: ["L1","L2","L3","L4","L5","L6","L7","L8","L9","L10","L11","L12"],
         values: [16.8, 17.2, 17.5, 18.1, 18.9, 19.4, 20.6, 21.8, 22.9, 23.4, 22.6, 23.1],
+        breachCheck: (v) => v > 22.0,
         agents: [
-          { name: "Agent 1 · SPC & Telemetry", role: "Data Ingest", output: "Detected 4 consecutive lots exceeding 22.0% thinning UCL starting at Coil Lot L9 (Cpk dropped from 1.48 to 1.08)." },
-          { name: "Agent 2 · DMAIC Formability", role: "Root Cause", output: "Correlated thinning spike with +9% blank-holder tonnage variance and Grade-B lube viscosity drop on Station 3 draw bead." },
-          { name: "Agent 3 · NPI & Supplier Risk", role: "Schedule Impact", output: "Containment avoids 36-hour line stoppage; backup coil supplier verified with 48h buffer stock. Zero SOP launch slip." },
-          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Recommend $12.4K cushion-pin shim adjustment + lube spec lock; requires quality lead verification on 50-piece validation run." }
+          { name: "Agent 1 · SPC & OEE Telemetry", role: "Measure / Data Ingest", output: "12 thinning samples (mean 20.19%, Ppu=0.24). Flagged Nelson Rule 3 upward trend (Cpk invalid) and 4 USL breaches (L9–L12)." },
+          { name: "Agent 2 · Tool & Die Formability", role: "Analyze / Stamping Physics", output: "Correlated L9 drift with coil cert shift (YS +28 MPa, n-value 0.21→0.18, r-bar -0.14), FLD margin down to 2.1%, +9% cushion pressure, and draw-bead galling." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Improve / Schedule Mitigation", output: "Switching to 48h backup coil buffer avoids 36h line stoppage with zero SOP launch slip." },
+          { name: "Agent 4 · Executive Readout", role: "Control / OPM Brief", output: "Cost $12.4K; computed confidence 84.4% (finite-sample n=12 penalty). Quality sign-off required before line release." }
         ],
-        briefSummary: "Parallel swarm traced the Station 3 split/thinning drift to cushion pressure drift + lubricant batch variance. Corrective shim adjustment ($12,400) stays under auto-approve CapEx, with 91% confidence.",
+        briefSummary: "One-sided Ppu dropped to 0.24 with a Nelson Rule 3 special-cause trend starting at Coil Lot L9. Audit mill certs, restore FLD safety margin ≥ 10%, stone out draw-bead galling, and validate with a 30-piece stable run.",
         actions: [
-          "Quarantine Coil Lots L9–L12 and run 100% ultrasonic thinning audit.",
-          "Re-calibrate Station 3 cushion pins and lock lubricant viscosity spec.",
-          "Execute 50-piece capability run; release line only when Cpk ≥ 1.33."
+          "Quarantine Coil Lots L9–L12 for 100% ultrasonic/visual thinning containment.",
+          "Audit L9+ mill certs (YS/UTS/n-value/r-bar/gauge) and verify FLD margin ≥ 10%.",
+          "Stone draw-bead pickup, restore lube viscosity, and run 30-piece validation (Cpu ≥ 1.33)."
         ]
       },
       homeline_oee: {
         title: "Tandem Press Homeline Commissioning — OEE Bottleneck",
-        cpk: 1.39,
-        scrap: "1.4%",
-        speed: "22h → 24m",
+        specType: "throughput_oee",
+        primaryLabel: "Takt / Est. OEE Readiness",
+        primaryVal: "80.6% · 72.3%",
+        primarySub: "Mean 12.9 vs 16.0 SPM target (Cpk not applied)",
+        primaryPass: false,
+        computedConf: 73.4,
+        confSub: "n=0.40 · sig=0.88 (missing 3D sim) · stab=0.72",
+        scrap: "1.4% · $21.5K",
+        scrapSub: "Baseline scrap: 1.2% · 1,850 u/wk gap",
         estCost: 21500,
-        modelConfidence: 85,
-        chartTitle: "Synthetic Homeline Commissioning — Strokes Per Minute (SPM) vs. Target",
+        chartTitle: "Synthetic Homeline Commissioning — Strokes Per Minute (SPM) vs. Takt",
         chartSub: "12 commissioning shifts vs. 16.0 SPM NPI ramp target",
-        ucl: 16.0,
-        lcl: 11.0,
+        chartBadge: "Takt / OEE Gate",
+        thresholdLabel: "Target Takt (16.0 SPM)",
+        thresholdVal: 16.0,
         unit: "SPM",
         labels: ["S1","S2","S3","S4","S5","S6","S7","S8","S9","S10","S11","S12"],
         values: [11.4, 12.0, 12.2, 12.8, 13.1, 12.9, 13.4, 13.2, 13.5, 13.3, 13.6, 13.4],
+        breachCheck: (v) => v < 15.2,
         agents: [
-          { name: "Agent 1 · SPC & Telemetry", role: "Cycle Profiling", output: "Line plateaued at 13.4 SPM (16.3% below NPI target). Press 2-to-3 inter-press robot handoff accounts for 68% of cycle lag." },
-          { name: "Agent 2 · DMAIC Formability", role: "Motion & Die", output: "Part-lift timing on Press 2 cam interferes with crossbar entry window by 240ms; die clearance and quality remain in spec (Cpk 1.39)." },
-          { name: "Agent 3 · NPI & Supplier Risk", role: "Ramp Readiness", output: "At 13.4 SPM, weekly volume misses Q1 ramp target by 1,850 units unless resolved within 10 days. Integrator available Tuesday." },
-          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Proposed $21.5K servo-cam re-timing + crossbar path optimization lifts line to 15.8 SPM. Triggers human CapEx approval gate." }
+          { name: "Agent 1 · SPC & OEE Telemetry", role: "Measure / OEE Analysis", output: "12 shifts averaged 12.9 SPM (3.1 SPM takt gap; 80.6% performance, 72.3% est. OEE). Evaluated via Takt/OEE gate, not dimensional Cpk." },
+          { name: "Agent 2 · Tool & Die Formability", role: "Analyze / Automation Sync", output: "Press 2-to-3 crossbar crank-angle interlock (195°–270°) limited by 240ms lift interference + 115ms EOAT vacuum settle; offline 3D sim sign-off missing." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Improve / Ramp Risk", output: "Unresolved OEE gap risks 1,850 units/wk deficit and 4-day launch slip; integrator available Tuesday." },
+          { name: "Agent 4 · Executive Readout", role: "Control / OPM Brief", output: "BLOCKED by computed confidence (73.4% < 82%) due to missing 3D collision sign-off; $21.5K rework also requires OPM CapEx approval." }
         ],
-        briefSummary: "Crossbar handoff interference caps homeline throughput at 13.4 SPM. The $21,500 integrator rework exceeds the default $15K CapEx guardrail and confidence is 85%, requiring explicit OPM sign-off.",
+        briefSummary: "Hard-blocked by deterministic evals: missing offline 3D collision sign-off pushed computed confidence to 73.4%, and the $21,500 integrator change order exceeds the $15K auto-approve CapEx ceiling.",
         actions: [
-          "Validate 240ms crossbar collision envelope in offline simulation before press entry.",
-          "Approve $21.5K integrator change order for Press 2 servo-cam timing.",
-          "Run 4-hour continuous endurance test to verify ≥ 15.5 SPM sustained OEE."
+          "Complete offline 3D collision validation (Robcad/Process Simulate) for the 195°–270° interlock.",
+          "Obtain OPM CapEx sign-off ($21.5K) before authorizing Tuesday integrator press entry.",
+          "Execute 4-hour sustained OEE endurance test verifying ≥ 15.5 SPM."
         ]
       },
       supplier_bom: {
-        title: "Tier-1 Progressive Die Vendor Slip — Launch Schedule Risk",
-        cpk: 1.44,
-        scrap: "0.9%",
-        speed: "18h → 15m",
+        title: "Tier-1 Progressive Die Insert #7 — 30-pc CMM & T2 Buy-Off",
+        specType: "two_sided",
+        primaryLabel: "Two-Sided Cpk (Stable)",
+        primaryVal: "3.50",
+        primarySub: "30-pc CMM run · ±0.15mm · Zero breaches",
+        primaryPass: true,
+        computedConf: 100.0,
+        confSub: "n=1.00 (30 pcs) · sig=1.00 · stab=1.00",
+        scrap: "0.9% · $14.8K",
+        scrapSub: "Baseline scrap: 0.8% · Recovers 8/11 days",
         estCost: 14800,
-        modelConfidence: 93,
-        chartTitle: "Synthetic Supplier Milestone Slip — Cumulative Days Behind Plan-of-Record",
-        chartSub: "12 weekly tracking checkpoints vs. 5-day critical-path threshold",
-        ucl: 5.0,
-        lcl: 0.0,
-        unit: "days",
-        labels: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12"],
-        values: [0, 0, 1, 1, 2, 3, 4, 6, 7, 9, 10, 11],
+        chartTitle: "Synthetic Post-EDM CMM Deviation (mm) — 30-Piece Capability Run",
+        chartSub: "First 12 of 30 verified pieces vs. +0.15mm USL (all 30 within ±0.03mm)",
+        chartBadge: "Statistically Stable",
+        thresholdLabel: "Upper Spec Limit (+0.15 mm)",
+        thresholdVal: 0.15,
+        unit: "mm",
+        labels: ["P1","P2","P3","P4","P5","P6","P7","P8","P9","P10","P11","P12"],
+        values: [0.01, -0.02, 0.02, 0.00, -0.01, 0.03, 0.02, -0.02, 0.01, 0.00, -0.01, 0.02],
+        breachCheck: (v) => Math.abs(v) > 0.15,
         agents: [
-          { name: "Agent 1 · SPC & Telemetry", role: "Schedule Ingest", output: "Progressive die T1 tryout slipped 11 days past POR, breaching the 5-day critical-path float threshold at Week 8." },
-          { name: "Agent 2 · DMAIC Formability", role: "Design Review", output: "Root cause: heat-treat distortion on insert #7 triggered secondary wire-EDM rework; no dimensional risk to final part." },
-          { name: "Agent 3 · NPI & Supplier Risk", role: "Mitigation", output: "Air-freighting machined insert + parallelizing homeline fixture setup recovers 8 of 11 days for $14.8K expedite fee." },
-          { name: "Agent 4 · Executive Readout", role: "Decision Brief", output: "Authorize $14.8K expedite + dual-shift tryout; pulls net launch slip down to 3 days (within launch buffer)." }
+          { name: "Agent 1 · SPC & OEE Telemetry", role: "Measure / CMM Ingest", output: "30-piece post-EDM CMM run verified statistically stable (mean 0.002mm, Cpk=3.50, zero breaches). Full sample-size adequacy." },
+          { name: "Agent 2 · Tool & Die Formability", role: "Analyze / Tooling Quality", output: "Insert #7 post-wire-EDM recast layer stoned & polished, 59 HRC hardness verified (58–60 spec), 88% die-spotting blueing contact." },
+          { name: "Agent 3 · NPI & Supplier Risk", role: "Improve / Schedule Recovery", output: "Air-freight + dual-shift tryout recovers 8 of 11 slip days for $14.8K (net launch slip pulled to 3 days)." },
+          { name: "Agent 4 · Executive Readout", role: "Control / OPM Brief", output: "AUTO-APPROVED: All 5 deterministic gates passed (Cpk 3.50, Conf 100%, CapEx $14.8K ≤ $15K)." }
         ],
-        briefSummary: "Tier-1 progressive die insert rework created an 11-day POR slip. Parallelizing homeline fixture prep and expediting the insert ($14,800) recovers 8 days with 93% confidence.",
+        briefSummary: "30-piece CMM run (Cpk 3.50), 59 HRC cert, recast-layer polish, and 88% blueing contact passed all deterministic evals with 100% computed confidence and $14,800 expedite cost under ceiling.",
         actions: [
-          "Issue $14.8K expedite PO tied to daily CMM inspection sign-off.",
-          "Start homeline bolster & automation dry-run in parallel before die arrival.",
-          "Lock daily 15-minute supplier war-room checkpoint until T2 buy-off."
+          "Archive recast-layer polish, 59 HRC cert, and 88% blueing sheet in T2/PPAP packet.",
+          "Pre-stage homeline bolster and automation dry-run prior to insert arrival.",
+          "Issue $14.8K expedite PO tied to daily supplier war-room until T2 buy-off."
         ]
       }
     };
 
     const DEFAULT_GATES = [
-      { id: "cpk_gate", name: "Statistical Capability Gate", rule: "Flag human quality review if Cpk < 1.33", enabled: true },
-      { id: "conf_gate", name: "Agent Confidence Threshold", rule: "Block auto-execution if confidence < slider threshold", enabled: true },
+      { id: "process_gate", name: "Metric-Aware SPC / Takt-OEE Gate", rule: "Dimensional: stable & Ppu/Cpk ≥ 1.33 · Throughput: Takt ≥ 95% & OEE ≥ 85%", enabled: true },
+      { id: "conf_gate", name: "Computed Confidence Threshold", rule: "Block auto-execution if computed confidence < slider threshold", enabled: true },
       { id: "capex_gate", name: "CapEx / Tooling Spend Guardrail", rule: "Require OPM sign-off if est. cost > CapEx limit", enabled: true },
-      { id: "ip_gate", name: "IP & Proprietary Data Redaction", rule: "Enforce synthetic/anonymized data boundary", enabled: true },
-      { id: "containment_gate", name: "Rollback & Containment Plan", rule: "Require verified containment steps before release", enabled: true }
+      { id: "ip_gate", name: "IP & Data Boundary Check", rule: "Enforce synthetic/anonymized data boundary", enabled: true },
+      { id: "containment_gate", name: "Containment & Rollback Plan", rule: "Require ≥ 2 actionable containment steps before release", enabled: true }
     ];
 
     const AUSTIN_TARGETS = [
-      {
-        company: "NVIDIA",
-        role: "DSX Delivery Technical Program Manager",
-        focus: "High-density AI infrastructure, liquid cooling, power delivery, compute lifecycle",
-        location: "Austin, TX (In-Person)",
-        fit: "Direct match for high-volume physical infrastructure commissioning & cross-functional launch execution."
-      },
-      {
-        company: "NVIDIA",
-        role: "Engineering Manager, Reliability Engineering Flywheel (EDA Infra)",
-        focus: "AI, Hardware, Robotics, EDA infrastructure reliability",
-        location: "Austin, TX",
-        fit: "Combines people leadership with reliability engineering and hardware/software co-design."
-      },
-      {
-        company: "Apple",
-        role: "New Product Operations Program Manager, Mac",
-        focus: "WW Operations NPI interface to core hardware product development",
-        location: "Austin, TX",
-        fit: "Core OPM/NPI role directly aligned with your Tesla homeline launch and executive MBA positioning."
-      },
-      {
-        company: "Apple",
-        role: "CPU / SoC Pre-Silicon & CAD Engineering Program Manager",
-        focus: "Hardware Technologies custom silicon schedules & data center nodes",
-        location: "Austin, TX",
-        fit: "Exponential silicon wave; leverages systems thinking and complex milestone risk management."
-      },
-      {
-        company: "Google",
-        role: "TPM, Data Center Capacity Delivery (Construction & Commissioning)",
-        focus: "Multi-hundred MW AI data center commissioning, GC/supplier delivery",
-        location: "Austin, TX ($192K–$278K base)",
-        fit: "Posted Dec 2026; maps directly onto large-scale physical commissioning and capital project execution."
-      },
-      {
-        company: "Microsoft",
-        role: "Sr. Hardware Technical Program Manager (Cloud Hardware / Azure Infra)",
-        focus: "Cloud hardware NPI, Plan-of-Record, ODM/SI/IHV supplier & risk management",
-        location: "Austin, TX / Hybrid (Monitor active reqs)",
-        fit: "Exact POR + ODM/supplier risk management profile; monitor fresh Q1 2027 Austin postings."
-      }
+      { company: "NVIDIA", role: "DSX Delivery Technical Program Manager", focus: "High-density AI infrastructure, liquid cooling, power delivery, compute lifecycle", location: "Austin, TX (In-Person)", fit: "Direct match for high-volume physical infrastructure commissioning & cross-functional launch execution." },
+      { company: "NVIDIA", role: "Engineering Manager, Reliability Engineering Flywheel (EDA Infra)", focus: "AI, Hardware, Robotics, EDA infrastructure reliability", location: "Austin, TX", fit: "Combines people leadership with reliability engineering and hardware/software co-design." },
+      { company: "Apple", role: "New Product Operations Program Manager, Mac", focus: "WW Operations NPI interface to core hardware product development", location: "Austin, TX", fit: "Core OPM/NPI role directly aligned with Tesla homeline launch and executive MBA positioning." },
+      { company: "Apple", role: "CPU / SoC Pre-Silicon & CAD Engineering Program Manager", focus: "Hardware Technologies custom silicon schedules & data center nodes", location: "Austin, TX", fit: "Exponential silicon wave; leverages systems thinking and complex milestone risk management." },
+      { company: "Google", role: "TPM, Data Center Capacity Delivery (Construction & Commissioning)", focus: "Multi-hundred MW AI data center commissioning, GC/supplier delivery", location: "Austin, TX ($192K–$278K base)", fit: "Posted Dec 2026; maps directly onto large-scale physical commissioning and capital project execution." },
+      { company: "Microsoft", role: "Sr. Hardware Technical Program Manager (Cloud Hardware / Azure Infra)", focus: "Cloud hardware NPI, Plan-of-Record, ODM/SI/IHV supplier & risk management", location: "Austin, TX / Hybrid (Monitor Q1 2027)", fit: "Exact POR + ODM/supplier risk management profile; monitor fresh Q1 2027 Austin postings." }
     ];
 
     const VETTING_SIGNALS = [
@@ -404,7 +376,7 @@
     let state = {
       activeTab: "swarm",
       scenarioKey: "transfer_split",
-      confidenceThreshold: 88,
+      confidenceThreshold: 82,
       capexLimit: 15000,
       hasRun: false,
       gates: JSON.parse(JSON.stringify(DEFAULT_GATES)),
@@ -414,7 +386,7 @@
     };
 
     try {
-      const savedLog = localStorage.getItem("npi_agentic_audit_log_v1");
+      const savedLog = localStorage.getItem("npi_agentic_audit_log_v2");
       if (savedLog) state.auditLog = JSON.parse(savedLog);
     } catch (e) {}
 
@@ -432,36 +404,45 @@
       const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       state.auditLog.unshift({ ts, actor, message, status });
       if (state.auditLog.length > 40) state.auditLog.pop();
-      try { localStorage.setItem("npi_agentic_audit_log_v1", JSON.stringify(state.auditLog)); } catch (e) {}
+      try { localStorage.setItem("npi_agentic_audit_log_v2", JSON.stringify(state.auditLog)); } catch (e) {}
       renderAuditLog();
     }
 
     function evaluateGates(sc) {
       return state.gates.map(g => {
         if (!g.enabled) return { ...g, result: "BYPASSED", tone: "text-slate-400 bg-slate-800" };
-        if (g.id === "cpk_gate") {
-          const pass = sc.cpk >= 1.33;
-          return { ...g, result: pass ? "PASS (Cpk " + sc.cpk + ")" : "HUMAN REVIEW (Cpk " + sc.cpk + ")", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15" };
+        if (g.id === "process_gate") {
+          return {
+            ...g,
+            result: sc.primaryPass ? "PASS (" + sc.primaryVal + ")" : "HUMAN REVIEW (" + sc.primaryVal + ")",
+            tone: sc.primaryPass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15"
+          };
         }
         if (g.id === "conf_gate") {
-          const pass = sc.modelConfidence >= state.confidenceThreshold;
-          return { ...g, result: pass ? "PASS (" + sc.modelConfidence + "%)" : "BLOCKED (" + sc.modelConfidence + "% < " + state.confidenceThreshold + "%)", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-rose-300 bg-rose-500/15" };
+          const pass = sc.computedConf >= state.confidenceThreshold;
+          return {
+            ...g,
+            result: pass ? "PASS (" + sc.computedConf.toFixed(1) + "%)" : "BLOCKED (" + sc.computedConf.toFixed(1) + "% < " + state.confidenceThreshold + "%)",
+            tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-rose-300 bg-rose-500/15"
+          };
         }
         if (g.id === "capex_gate") {
           const pass = sc.estCost <= state.capexLimit;
-          return { ...g, result: pass ? "PASS ($" + sc.estCost.toLocaleString() + ")" : "OPM SIGN-OFF ($" + sc.estCost.toLocaleString() + ")", tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15" };
+          return {
+            ...g,
+            result: pass ? "PASS ($" + sc.estCost.toLocaleString() + ")" : "OPM SIGN-OFF ($" + sc.estCost.toLocaleString() + ")",
+            tone: pass ? "text-emerald-300 bg-emerald-500/15" : "text-amber-300 bg-amber-500/15"
+          };
         }
-        if (g.id === "ip_gate") {
-          return { ...g, result: "PASS (Synthetic)", tone: "text-emerald-300 bg-emerald-500/15" };
-        }
-        return { ...g, result: "PASS (3 Steps)", tone: "text-emerald-300 bg-emerald-500/15" };
+        if (g.id === "ip_gate") return { ...g, result: "PASS (Synthetic)", tone: "text-emerald-300 bg-emerald-500/15" };
+        return { ...g, result: "PASS (" + sc.actions.length + " Steps)", tone: "text-emerald-300 bg-emerald-500/15" };
       });
     }
 
     function renderChart(sc) {
       const ctx = document.getElementById("spcChart").getContext("2d");
       if (spcChartInstance) spcChartInstance.destroy();
-      const uclLine = sc.labels.map(() => sc.ucl);
+      const thresholdLine = sc.labels.map(() => sc.thresholdVal);
       spcChartInstance = new Chart(ctx, {
         type: "line",
         data: {
@@ -476,11 +457,11 @@
               tension: 0.25,
               fill: true,
               pointRadius: 4,
-              pointBackgroundColor: sc.values.map(v => v > sc.ucl ? "#f43f5e" : "#10b981")
+              pointBackgroundColor: sc.values.map(v => sc.breachCheck(v) ? "#f43f5e" : "#10b981")
             },
             {
-              label: "Threshold / UCL (" + sc.ucl + " " + sc.unit + ")",
-              data: uclLine,
+              label: sc.thresholdLabel,
+              data: thresholdLine,
               borderColor: "#f59e0b",
               borderDash: [6, 4],
               borderWidth: 2,
@@ -492,9 +473,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", font: { size: 11 } } }
-          },
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
             y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
@@ -505,12 +484,22 @@
 
     function renderScenario(running = false) {
       const sc = SCENARIOS[state.scenarioKey];
-      document.getElementById("kpi-cpk").textContent = sc.cpk.toFixed(2);
-      document.getElementById("kpi-cpk").className = "text-2xl font-bold mt-1 " + (sc.cpk >= 1.33 ? "text-emerald-400" : "text-amber-400");
+      document.getElementById("kpi-primary-label").textContent = sc.primaryLabel;
+      const pVal = document.getElementById("kpi-primary-val");
+      pVal.textContent = sc.primaryVal;
+      pVal.className = "text-2xl font-bold mt-1 " + (sc.primaryPass ? "text-emerald-400" : "text-amber-400");
+      document.getElementById("kpi-primary-sub").textContent = sc.primarySub;
+
+      const confEl = document.getElementById("kpi-conf");
+      confEl.textContent = sc.computedConf.toFixed(1) + "%";
+      confEl.className = "text-2xl font-bold mt-1 " + (sc.computedConf >= state.confidenceThreshold ? "text-emerald-400" : "text-rose-400");
+      document.getElementById("kpi-conf-sub").textContent = sc.confSub;
+
       document.getElementById("kpi-scrap").textContent = sc.scrap;
-      document.getElementById("kpi-speed").textContent = sc.speed;
+      document.getElementById("kpi-scrap-sub").textContent = sc.scrapSub;
       document.getElementById("chartTitle").textContent = sc.chartTitle;
       document.getElementById("chartSub").textContent = sc.chartSub;
+      document.getElementById("chartBadge").textContent = sc.chartBadge;
 
       const evals = evaluateGates(sc);
       const hasBlock = evals.some(e => e.result.startsWith("BLOCKED"));
@@ -529,11 +518,11 @@
       } else if (hasBlock) {
         gateEl.textContent = "BLOCKED";
         gateEl.className = "text-2xl font-bold text-rose-400 mt-1";
-        gateSubEl.textContent = "Confidence below eval floor";
+        gateSubEl.textContent = "Computed confidence below floor";
       } else if (hasHuman) {
         gateEl.textContent = "SIGN-OFF";
         gateEl.className = "text-2xl font-bold text-amber-400 mt-1";
-        gateSubEl.textContent = "Requires OPM/Quality review";
+        gateSubEl.textContent = "Requires Quality / OPM review";
       } else {
         gateEl.textContent = "AUTO-PASS";
         gateEl.className = "text-2xl font-bold text-emerald-400 mt-1";
@@ -556,7 +545,7 @@
             </div>
             <div class="mt-3 pt-2 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-500">
               <span>Shard #${idx + 1}</span>
-              <span>${state.hasRun ? "Conf: " + sc.modelConfidence + "%" : "Ready"}</span>
+              <span>${state.hasRun ? "Conf: " + sc.computedConf.toFixed(1) + "%" : "Ready"}</span>
             </div>
           </div>
         `;
@@ -655,10 +644,10 @@
         box.innerHTML = `<strong>DOUBLE DOWN (${replyRate}% reply rate, ${screens} screens):</strong> This positioning is resonating. Scale this exact LinkedIn + outreach angle for another 2 weeks.`;
       } else if (replies >= 2 || screens === 1) {
         box.className = "mt-4 p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm";
-        box.innerHTML = `<strong>PIVOT MESSAGE (${replyRate}% reply rate):</strong> Keep the target list, but lead with your AI-native NPI/Evals artifact in the first 2 lines and test warm referrals.`;
+        box.innerHTML = `<strong>PIVOT MESSAGE (${replyRate}% reply rate):</strong> Keep the target list, but lead with your live Evals-Over-Roadmaps demo in the first 2 lines and test warm referrals.`;
       } else {
         box.className = "mt-4 p-3.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-sm";
-        box.innerHTML = `<strong>GIVE UP FASTER (${replyRate}% reply rate, 0 screens):</strong> Kill this cold-outreach channel immediately. Switch to direct hiring-manager demos and warm Austin alumni/Tesla-alum referrals.`;
+        box.innerHTML = `<strong>GIVE UP FASTER (${replyRate}% reply rate, 0 screens):</strong> Kill this cold-outreach channel immediately. Switch to direct hiring-manager demos and warm alumni referrals.`;
       }
     }
 
@@ -693,28 +682,10 @@
       });
     }
 
-    // Event Listeners
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
-      state.scenarioKey = e.target.value;
-      state.hasRun = false;
-      renderScenario(false);
-    });
-
-    document.getElementById("confidenceSlider").addEventListener("input", (e) => {
-      state.confidenceThreshold = Number(e.target.value);
-      document.getElementById("confidenceVal").textContent = state.confidenceThreshold + "%";
-      renderScenario(false);
-    });
-
-    document.getElementById("capexLimit").addEventListener("change", (e) => {
-      state.capexLimit = Number(e.target.value);
-      renderScenario(false);
-    });
-
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => { state.scenarioKey = e.target.value; state.hasRun = false; renderScenario(false); });
+    document.getElementById("confidenceSlider").addEventListener("input", (e) => { state.confidenceThreshold = Number(e.target.value); document.getElementById("confidenceVal").textContent = state.confidenceThreshold + "%"; renderScenario(false); });
+    document.getElementById("capexLimit").addEventListener("change", (e) => { state.capexLimit = Number(e.target.value); renderScenario(false); });
     document.getElementById("runSwarmBtn").addEventListener("click", () => {
       const sc = SCENARIOS[state.scenarioKey];
       state.hasRun = false;
@@ -722,71 +693,49 @@
       setTimeout(() => {
         state.hasRun = true;
         renderScenario(false);
-        addLog("Agent Swarm", `Completed 4-agent triage for "${sc.title}" (Conf ${sc.modelConfidence}%, Est $${sc.estCost.toLocaleString()})`, "EVALUATED");
-        showToast("4-agent swarm finished and evaluated against governance gates.");
+        addLog("Agent Swarm", `Evaluated "${sc.title}" (Conf ${sc.computedConf.toFixed(1)}%, Est $${sc.estCost.toLocaleString()})`, "EVALUATED");
+        showToast("4-agent swarm finished and evaluated against metric-aware gates.");
       }, 650);
     });
-
     document.getElementById("approvePlanBtn").addEventListener("click", () => {
       const sc = SCENARIOS[state.scenarioKey];
       if (!state.hasRun) { showToast("Run the agent swarm first before signing off."); return; }
       addLog("Human OPM (Nikhil)", `Approved corrective action plan for "${sc.title}"`, "APPROVED");
       showToast("Human sign-off recorded in immutable audit log.");
     });
-
     document.getElementById("rejectPlanBtn").addEventListener("click", () => {
       const sc = SCENARIOS[state.scenarioKey];
       if (!state.hasRun) { showToast("Run the agent swarm first before holding."); return; }
       addLog("Human OPM (Nikhil)", `Held & escalated "${sc.title}" for secondary engineering review`, "ESCALATED");
       showToast("Plan placed on hold and logged for escalation.");
     });
-
     document.getElementById("governanceTableBody").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-gate-toggle]");
       if (!btn) return;
-      const id = btn.dataset.gateToggle;
-      const gate = state.gates.find(g => g.id === id);
-      if (gate) {
-        gate.enabled = !gate.enabled;
-        addLog("Governance Config", `${gate.name} set to ${gate.enabled ? "ON" : "OFF"}`, "CONFIG");
-        renderScenario(false);
-      }
+      const gate = state.gates.find(g => g.id === btn.dataset.gateToggle);
+      if (gate) { gate.enabled = !gate.enabled; addLog("Governance Config", `${gate.name} set to ${gate.enabled ? "ON" : "OFF"}`, "CONFIG"); renderScenario(false); }
     });
-
     document.getElementById("resetGatesBtn").addEventListener("click", () => {
       state.gates = JSON.parse(JSON.stringify(DEFAULT_GATES));
       addLog("Governance Config", "Reset all deterministic eval gates to defaults", "RESET");
       renderScenario(false);
       showToast("Governance gates reset to default policy.");
     });
-
     document.getElementById("clearLogBtn").addEventListener("click", () => {
       state.auditLog = [];
-      try { localStorage.removeItem("npi_agentic_audit_log_v1"); } catch (e) {}
+      try { localStorage.removeItem("npi_agentic_audit_log_v2"); } catch (e) {}
       renderAuditLog();
       showToast("Audit log cleared.");
     });
-
-    document.getElementById("companyFilter").addEventListener("change", (e) => {
-      state.companyFilter = e.target.value;
-      renderTargetRoles();
-    });
-
-    ["sprintOutreach", "sprintReplies", "sprintScreens"].forEach(id => {
-      document.getElementById(id).addEventListener("input", renderSprintVerdict);
-    });
-
+    document.getElementById("companyFilter").addEventListener("change", (e) => { state.companyFilter = e.target.value; renderTargetRoles(); });
+    ["sprintOutreach", "sprintReplies", "sprintScreens"].forEach(id => document.getElementById(id).addEventListener("input", renderSprintVerdict));
     document.getElementById("vettingChecklist").addEventListener("change", (e) => {
       const cb = e.target.closest("[data-vet-id]");
       if (!cb) return;
       const item = state.vetting.find(v => v.id === cb.dataset.vetId);
-      if (item) {
-        item.checked = cb.checked;
-        renderVetting();
-      }
+      if (item) { item.checked = cb.checked; renderVetting(); }
     });
 
-    // Initial render
     renderScenario(false);
     renderAuditLog();
     renderTargetRoles();
