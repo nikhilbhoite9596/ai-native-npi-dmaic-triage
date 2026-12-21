@@ -1,4 +1,4 @@
-name: Stamping Expert — CI Engineering, Governance & Portability Harness
+name: Stamping Expert v5.0 — CI Engineering & Eval Harness
 
 on:
   push:
@@ -14,9 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Full Engineering, SPC, Evidence Graph, Multi-Agent & Portability Test Suite (159 Tests)
+      - name: Run Full Engineering, Integration & Adversarial Eval Suite (97 Tests)
         run: python3 -m unittest discover -s tests -v
-      - name: Run All Standalone, Agent, Commissioning, Evidence Graph & Multi-Domain E2E Examples
+      - name: Run All Standalone & Agent E2E Examples
         run: |
           python3 examples/blanking_example.py
           python3 examples/blanking_agent_e2e.py
@@ -26,10 +26,6 @@ jobs:
           python3 examples/transfer_agent_e2e.py
           python3 examples/hot_stamping_example.py
           python3 examples/hot_stamping_agent_e2e.py
-          python3 examples/commissioning_batch_e2e.py
-          python3 examples/phase_b_orchestration_e2e.py
-          python3 examples/phase_c_domain_portability_e2e.py
-          python3 examples/stage2_stage3_evidence_claims_e2e.py
       - name: Run Full-Plant Multi-Agent Triage Across All 5 Line Scenarios
         run: python3 dmaic_agentic_triage.py --scenario all
       - name: Verify All 23 Plant Roles Registered

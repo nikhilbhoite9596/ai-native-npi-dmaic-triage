@@ -130,68 +130,40 @@ def _merge_status(current: str, incoming: str) -> str:
     return incoming if _STATUS_SEVERITY.get(incoming, 0) > _STATUS_SEVERITY.get(current, 0) else current
 
 
-def _apply_tightening_overrides(
-    profile: Any,
-    policy: Dict[str, Any],
-    specs: Tuple[Tuple[str, str, str, str, Any], ...],
-) -> Any:
-    """Applies tightening-only threshold overrides to a frozen profile dataclass.
+def _build_blanking_profile(policy: Dict[str, Any]) -> BlankingThresholdProfile:
+    """Builds the active blanking threshold profile, allowing only valid tightening overrides.
 
-    Each spec tuple is (policy_key, attr_name, bound_kind, unit_suffix, upper_cap) where:
-      - bound_kind == "max": enforces 0 < val <= default.max_value
-      - bound_kind == "min": enforces default.min_value <= val (<= upper_cap if provided)
+    Enforces: 0 < blanking_max_burr_pct <= default_profile.burr_max_pct.max_value
+    so policy configurations cannot bypass validation or silently weaken engineering safeguards.
     """
     if not isinstance(policy, dict):
         raise TypeError(f"policy must be a dict; got {type(policy).__name__}.")
-    modified = False
-    for policy_key, attr_name, bound_kind, unit_suffix, upper_cap in specs:
-        if policy_key not in policy:
-            continue
-        spec_obj = getattr(profile, attr_name)
-        if bound_kind == "max":
-            default_val = spec_obj.max_value
-            val = require_finite_number(
-                policy[policy_key],
-                f"policy.{policy_key}",
-                min_value=0.0,
-                min_inclusive=False,
-                max_value=default_val,
-                max_inclusive=True,
-            )
-            if val != default_val:
-                updated = replace(
-                    spec_obj,
-                    max_value=val,
-                    source=f"Policy override ({policy_key}={val}{unit_suffix}); {spec_obj.source}",
-                )
-                profile = replace(profile, **{attr_name: updated})
-                modified = True
-        else:
-            default_val = spec_obj.min_value
-            kwargs: Dict[str, Any] = {"min_value": default_val, "min_inclusive": True}
-            if upper_cap is not None:
-                kwargs["max_value"] = upper_cap
-                kwargs["max_inclusive"] = True
-            val = require_finite_number(policy[policy_key], f"policy.{policy_key}", **kwargs)
-            if val != default_val:
-                updated = replace(
-                    spec_obj,
-                    min_value=val,
-                    source=f"Policy override ({policy_key}={val}{unit_suffix}); {spec_obj.source}",
-                )
-                profile = replace(profile, **{attr_name: updated})
-                modified = True
-    if modified:
-        profile = replace(profile, profile_version=f"{profile.profile_version}+policy_override")
-    return profile
 
+    profile = default_blanking_profile()
+    if "blanking_max_burr_pct" not in policy:
+        return profile
 
-def _build_blanking_profile(policy: Dict[str, Any]) -> BlankingThresholdProfile:
-    """Builds the active blanking threshold profile, allowing only valid tightening overrides."""
-    return _apply_tightening_overrides(
-        default_blanking_profile(),
-        policy,
-        (("blanking_max_burr_pct", "burr_max_pct", "max", "%", None),),
+    default_max_burr = profile.burr_max_pct.max_value
+    max_burr = require_finite_number(
+        policy["blanking_max_burr_pct"],
+        "policy.blanking_max_burr_pct",
+        min_value=0.0,
+        min_inclusive=False,
+        max_value=default_max_burr,
+        max_inclusive=True,
+    )
+    if max_burr == default_max_burr:
+        return profile
+
+    updated_burr_spec = replace(
+        profile.burr_max_pct,
+        max_value=max_burr,
+        source=f"Policy override (blanking_max_burr_pct={max_burr}%); {profile.burr_max_pct.source}",
+    )
+    return replace(
+        profile,
+        profile_version=f"{profile.profile_version}+policy_override",
+        burr_max_pct=updated_burr_spec,
     )
 
 
@@ -327,15 +299,57 @@ _LEGACY_TANDEM_ALLOWED_FINDING_CODES: Tuple[str, ...] = (
 
 
 def _build_tandem_profile(policy: Dict[str, Any]) -> TandemThresholdProfile:
-    """Builds the active tandem threshold profile, allowing only valid tightening overrides."""
-    return _apply_tightening_overrides(
-        default_tandem_profile(),
-        policy,
-        (
-            ("tandem_max_station_load_pct", "station_load_max_pct", "max", "%", None),
-            ("tandem_min_transfer_margin_s", "transfer_margin_min_s", "min", " s", None),
-        ),
-    )
+    """Builds the active tandem threshold profile, allowing only valid tightening overrides.
+
+    Supported optional policy keys (tightening-only):
+      - `tandem_max_station_load_pct`: 0 < val <= default_profile.station_load_max_pct.max_value (85.0)
+      - `tandem_min_transfer_margin_s`: val >= default_profile.transfer_margin_min_s.min_value (0.20)
+    """
+    if not isinstance(policy, dict):
+        raise TypeError(f"policy must be a dict; got {type(policy).__name__}.")
+
+    profile = default_tandem_profile()
+    modified = False
+
+    if "tandem_max_station_load_pct" in policy:
+        default_max_load = profile.station_load_max_pct.max_value
+        max_load = require_finite_number(
+            policy["tandem_max_station_load_pct"],
+            "policy.tandem_max_station_load_pct",
+            min_value=0.0,
+            min_inclusive=False,
+            max_value=default_max_load,
+            max_inclusive=True,
+        )
+        if max_load != default_max_load:
+            updated_load = replace(
+                profile.station_load_max_pct,
+                max_value=max_load,
+                source=f"Policy override (tandem_max_station_load_pct={max_load}%); {profile.station_load_max_pct.source}",
+            )
+            profile = replace(profile, station_load_max_pct=updated_load)
+            modified = True
+
+    if "tandem_min_transfer_margin_s" in policy:
+        default_min_margin = profile.transfer_margin_min_s.min_value
+        min_margin = require_finite_number(
+            policy["tandem_min_transfer_margin_s"],
+            "policy.tandem_min_transfer_margin_s",
+            min_value=default_min_margin,
+            min_inclusive=True,
+        )
+        if min_margin != default_min_margin:
+            updated_margin = replace(
+                profile.transfer_margin_min_s,
+                min_value=min_margin,
+                source=f"Policy override (tandem_min_transfer_margin_s={min_margin} s); {profile.transfer_margin_min_s.source}",
+            )
+            profile = replace(profile, transfer_margin_min_s=updated_margin)
+            modified = True
+
+    if modified:
+        profile = replace(profile, profile_version=f"{profile.profile_version}+policy_override")
+    return profile
 
 
 def _coerce_tandem_station(raw: Any, idx: int) -> TandemStationInput:
@@ -549,16 +563,79 @@ _LEGACY_TRANSFER_ALLOWED_FINDING_CODES: Tuple[str, ...] = (
 
 
 def _build_transfer_profile(policy: Dict[str, Any]) -> TransferThresholdProfile:
-    """Builds the active transfer threshold profile, allowing only valid tightening overrides."""
-    return _apply_tightening_overrides(
-        default_transfer_profile(),
-        policy,
-        (
-            ("transfer_max_press_load_pct", "press_load_max_pct", "max", "%", None),
-            ("transfer_min_crank_angle_margin_deg", "crank_angle_margin_min_deg", "min", " deg", 180.0),
-            ("transfer_min_fld_margin_pct", "fld_margin_min_pct", "min", "%", 100.0),
-        ),
-    )
+    """Builds the active transfer threshold profile, allowing only valid tightening overrides.
+
+    Supported optional policy keys (tightening-only):
+      - `transfer_max_press_load_pct`: 0 < val <= default_profile.press_load_max_pct.max_value (85.0)
+      - `transfer_min_crank_angle_margin_deg`: default (15.0) <= val <= 180.0
+      - `transfer_min_fld_margin_pct`: default (15.0) <= val <= 100.0
+    """
+    if not isinstance(policy, dict):
+        raise TypeError(f"policy must be a dict; got {type(policy).__name__}.")
+
+    profile = default_transfer_profile()
+    modified = False
+
+    if "transfer_max_press_load_pct" in policy:
+        default_max_load = profile.press_load_max_pct.max_value
+        max_load = require_finite_number(
+            policy["transfer_max_press_load_pct"],
+            "policy.transfer_max_press_load_pct",
+            min_value=0.0,
+            min_inclusive=False,
+            max_value=default_max_load,
+            max_inclusive=True,
+        )
+        if max_load != default_max_load:
+            updated_load = replace(
+                profile.press_load_max_pct,
+                max_value=max_load,
+                source=f"Policy override (transfer_max_press_load_pct={max_load}%); {profile.press_load_max_pct.source}",
+            )
+            profile = replace(profile, press_load_max_pct=updated_load)
+            modified = True
+
+    if "transfer_min_crank_angle_margin_deg" in policy:
+        default_min_crank = profile.crank_angle_margin_min_deg.min_value
+        min_crank = require_finite_number(
+            policy["transfer_min_crank_angle_margin_deg"],
+            "policy.transfer_min_crank_angle_margin_deg",
+            min_value=default_min_crank,
+            min_inclusive=True,
+            max_value=180.0,
+            max_inclusive=True,
+        )
+        if min_crank != default_min_crank:
+            updated_crank = replace(
+                profile.crank_angle_margin_min_deg,
+                min_value=min_crank,
+                source=f"Policy override (transfer_min_crank_angle_margin_deg={min_crank} deg); {profile.crank_angle_margin_min_deg.source}",
+            )
+            profile = replace(profile, crank_angle_margin_min_deg=updated_crank)
+            modified = True
+
+    if "transfer_min_fld_margin_pct" in policy:
+        default_min_fld = profile.fld_margin_min_pct.min_value
+        min_fld = require_finite_number(
+            policy["transfer_min_fld_margin_pct"],
+            "policy.transfer_min_fld_margin_pct",
+            min_value=default_min_fld,
+            min_inclusive=True,
+            max_value=100.0,
+            max_inclusive=True,
+        )
+        if min_fld != default_min_fld:
+            updated_fld = replace(
+                profile.fld_margin_min_pct,
+                min_value=min_fld,
+                source=f"Policy override (transfer_min_fld_margin_pct={min_fld}%); {profile.fld_margin_min_pct.source}",
+            )
+            profile = replace(profile, fld_margin_min_pct=updated_fld)
+            modified = True
+
+    if modified:
+        profile = replace(profile, profile_version=f"{profile.profile_version}+policy_override")
+    return profile
 
 
 def _coerce_transfer_station(raw: Any, idx: int) -> TransferStationInput:
@@ -716,16 +793,77 @@ _LEGACY_HOT_STAMPING_ALLOWED_FINDING_CODES: Tuple[str, ...] = (
 
 
 def _build_hot_stamping_profile(policy: Dict[str, Any]) -> HotStampingThresholdProfile:
-    """Builds the active hot-stamping threshold profile, allowing only valid tightening overrides."""
-    return _apply_tightening_overrides(
-        default_hot_stamping_profile(),
-        policy,
-        (
-            ("hot_stamp_max_transfer_sec", "transfer_time_critical_max_s", "max", " s", None),
-            ("laser_max_haz_um", "laser_haz_microcrack_max_um", "max", " um", None),
-            ("hot_stamp_min_quench_rate_c_per_s", "quench_rate_critical_min_c_per_s", "min", " C/s", None),
-        ),
-    )
+    """Builds the active hot-stamping threshold profile, allowing only valid tightening overrides.
+
+    Supported optional policy keys (tightening-only):
+      - `hot_stamp_max_transfer_sec`: 0 < val <= default (7.0)
+      - `laser_max_haz_um`: 0 < val <= default (50.0)
+      - `hot_stamp_min_quench_rate_c_per_s`: val >= default (27.0)
+    """
+    if not isinstance(policy, dict):
+        raise TypeError(f"policy must be a dict; got {type(policy).__name__}.")
+
+    profile = default_hot_stamping_profile()
+    modified = False
+
+    if "hot_stamp_max_transfer_sec" in policy:
+        default_xfer = profile.transfer_time_critical_max_s.max_value
+        max_xfer = require_finite_number(
+            policy["hot_stamp_max_transfer_sec"],
+            "policy.hot_stamp_max_transfer_sec",
+            min_value=0.0,
+            min_inclusive=False,
+            max_value=default_xfer,
+            max_inclusive=True,
+        )
+        if max_xfer != default_xfer:
+            updated_xfer = replace(
+                profile.transfer_time_critical_max_s,
+                max_value=max_xfer,
+                source=f"Policy override (hot_stamp_max_transfer_sec={max_xfer} s); {profile.transfer_time_critical_max_s.source}",
+            )
+            profile = replace(profile, transfer_time_critical_max_s=updated_xfer)
+            modified = True
+
+    if "laser_max_haz_um" in policy:
+        default_haz = profile.laser_haz_microcrack_max_um.max_value
+        max_haz = require_finite_number(
+            policy["laser_max_haz_um"],
+            "policy.laser_max_haz_um",
+            min_value=0.0,
+            min_inclusive=False,
+            max_value=default_haz,
+            max_inclusive=True,
+        )
+        if max_haz != default_haz:
+            updated_haz = replace(
+                profile.laser_haz_microcrack_max_um,
+                max_value=max_haz,
+                source=f"Policy override (laser_max_haz_um={max_haz} um); {profile.laser_haz_microcrack_max_um.source}",
+            )
+            profile = replace(profile, laser_haz_microcrack_max_um=updated_haz)
+            modified = True
+
+    if "hot_stamp_min_quench_rate_c_per_s" in policy:
+        default_quench = profile.quench_rate_critical_min_c_per_s.min_value
+        min_quench = require_finite_number(
+            policy["hot_stamp_min_quench_rate_c_per_s"],
+            "policy.hot_stamp_min_quench_rate_c_per_s",
+            min_value=default_quench,
+            min_inclusive=True,
+        )
+        if min_quench != default_quench:
+            updated_quench = replace(
+                profile.quench_rate_critical_min_c_per_s,
+                min_value=min_quench,
+                source=f"Policy override (hot_stamp_min_quench_rate_c_per_s={min_quench} C/s); {profile.quench_rate_critical_min_c_per_s.source}",
+            )
+            profile = replace(profile, quench_rate_critical_min_c_per_s=updated_quench)
+            modified = True
+
+    if modified:
+        profile = replace(profile, profile_version=f"{profile.profile_version}+policy_override")
+    return profile
 
 
 def map_scenario_to_hot_stamping_input(
@@ -787,102 +925,10 @@ def map_scenario_to_hot_stamping_input(
     return hs_input, "legacy_v4_hot_stamping_physics_adapter", adapter_meta
 
 
-def _apply_legacy_quarantine(
-    result: Any,
-    status: str,
-    input_mode: str,
-    legacy_mode: str,
-    adapter_meta: Dict[str, Any],
-    quarantined_metrics: Tuple[str, ...],
-    allowed_finding_codes: Tuple[str, ...] = (),
-) -> Tuple[str, List[Any], Dict[str, Any], Dict[str, Any]]:
-    """Quarantines synthetic reference metrics and (when configured) isolates legacy findings/status."""
-    is_legacy = input_mode == legacy_mode
-    if is_legacy and allowed_finding_codes:
-        allowed = set(allowed_finding_codes)
-        exposed_findings = [f for f in result.findings if f.code in allowed]
-        suppressed = [f.code for f in result.findings if f.code not in allowed]
-        legacy_status = "PASS"
-        for finding in exposed_findings:
-            if finding.severity in _STATUS_SEVERITY:
-                legacy_status = _merge_status(legacy_status, finding.severity)
-        status = _merge_status(status, legacy_status)
-        adapter_meta = dict(adapter_meta)
-        adapter_meta["suppressed_reference_finding_codes"] = suppressed
-        adapter_meta["status_derivation"] = "computed_solely_from_mapped_legacy_findings"
-    else:
-        exposed_findings = list(result.findings)
-        status = _merge_status(status, result.status)
-
-    provenance_dict = asdict(result.provenance)
-    provenance_dict["input_mode"] = input_mode
-    if adapter_meta:
-        provenance_dict["adapter_metadata"] = adapter_meta
-
-    exposed_metrics = dict(result.metrics)
-    if is_legacy:
-        for key in quarantined_metrics:
-            if key in exposed_metrics:
-                exposed_metrics[key] = None
-    return status, exposed_findings, exposed_metrics, provenance_dict
-
-
 class ToolDiePhysicsAgent(BaseAgent):
     name = "tool_die_physics_agent"
     skill_name = "stamping-formability"
     roles = ["Tool & Die Engineer", "Process Engineer", "Manufacturing Engineer"]
-
-    def _fail_closed_finding(
-        self,
-        line: str,
-        domain_label: str,
-        skill_used: str,
-        metrics: Dict[str, Any],
-        recs: List[str],
-        exc: Exception,
-        *,
-        is_validation: bool,
-    ) -> AgentFinding:
-        """Fail-safe CRITICAL_BLOCK (confidence=0.0, advisory_only=True) on input/policy or runtime errors."""
-        err_name = type(exc).__name__
-        if is_validation:
-            metrics.update(
-                {
-                    "advisory_only": True,
-                    "validation_error": str(exc),
-                    "error_type": err_name,
-                    "confidence_policy": "zero_on_validation_failure",
-                }
-            )
-            recs.append(
-                f"Invalid {domain_label} engineering input or policy ({err_name}): {exc}. "
-                "Calculation aborted; human engineering verification required."
-            )
-            summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): invalid {domain_label} input ({err_name})"
-        else:
-            metrics.update(
-                {
-                    "advisory_only": True,
-                    "unexpected_error": str(exc),
-                    "error_type": err_name,
-                    "confidence_policy": "zero_on_unexpected_exception",
-                }
-            )
-            recs.append(
-                f"Unexpected {domain_label} evaluation error ({err_name}): {exc}. "
-                "Calculation aborted; human engineering verification required."
-            )
-            summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): unexpected {domain_label} error ({err_name})"
-        return AgentFinding(
-            agent_name=self.name,
-            roles_represented=self.roles,
-            skill_used=skill_used,
-            status="CRITICAL_BLOCK",
-            summary=summary,
-            metrics=metrics,
-            recommendations=recs,
-            confidence=0.0,
-        )
 
     def analyze(self, scenario: Dict[str, Any], policy: Dict[str, Any]) -> AgentFinding:
         line = scenario.get("line_type", "transfer_progressive_line")
@@ -901,12 +947,9 @@ class ToolDiePhysicsAgent(BaseAgent):
         }
         skill_used = skill_map.get(line, self.skill_name)
 
-        # Common die checks (fail-closed on non-finite/bool blueing_pct)
+        # Common die checks
         if isinstance(phys, dict) and "blueing_pct" in phys:
-            try:
-                blue = require_finite_number(phys["blueing_pct"], "physics.blueing_pct", min_value=0.0, max_value=100.0)
-            except (TypeError, ValueError) as exc:
-                return self._fail_closed_finding(line, "common-die", skill_used, metrics, recs, exc, is_validation=True)
+            blue = float(phys["blueing_pct"])
             metrics["blueing_pct"] = blue
             if blue < 85.0:
                 status = _merge_status(status, "WARN")
@@ -923,13 +966,69 @@ class ToolDiePhysicsAgent(BaseAgent):
                 profile = _build_blanking_profile(policy)
                 result = evaluate_blanking(blanking_input, profile=profile)
             except (TypeError, ValueError) as exc:
-                return self._fail_closed_finding(line, "blanking", skill_used, metrics, recs, exc, is_validation=True)
+                # Fail-safe hard block when invalid/corrupted engineering inputs or policy prevent calculation
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "validation_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_validation_failure",
+                    }
+                )
+                recs.append(
+                    f"Invalid blanking engineering input or policy ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): invalid blanking input ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
             except Exception as exc:
-                return self._fail_closed_finding(line, "blanking", skill_used, metrics, recs, exc, is_validation=False)
+                # Fail-safe hard block for unexpected runtime errors (intentionally excludes BaseException)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "unexpected_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_unexpected_exception",
+                    }
+                )
+                recs.append(
+                    f"Unexpected blanking evaluation error ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): unexpected blanking error ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
 
-            status, exposed_findings, exposed_metrics, provenance_dict = _apply_legacy_quarantine(
-                result, status, input_mode, "legacy_v4_physics_adapter", adapter_meta, _LEGACY_QUARANTINED_METRICS
-            )
+            # Never override calculator findings or invent probabilistic confidence scores
+            status = _merge_status(status, result.status)
+            provenance_dict = asdict(result.provenance)
+            provenance_dict["input_mode"] = input_mode
+            if adapter_meta:
+                provenance_dict["adapter_metadata"] = adapter_meta
+
+            exposed_metrics = dict(result.metrics)
+            if input_mode == "legacy_v4_physics_adapter":
+                # Quarantine all synthetic reference-geometry calculations to None
+                for key in _LEGACY_QUARANTINED_METRICS:
+                    if key in exposed_metrics:
+                        exposed_metrics[key] = None
 
             metrics.update(exposed_metrics)
             metrics.update(
@@ -939,12 +1038,12 @@ class ToolDiePhysicsAgent(BaseAgent):
                     "coil_edge_damage_detected": blanking_input.coil_edge_damage_detected,
                     "input_mode": input_mode,
                     "advisory_only": result.provenance.advisory_only,
-                    "blanking_findings": [asdict(f) for f in exposed_findings],
+                    "blanking_findings": [asdict(f) for f in result.findings],
                     "blanking_provenance": provenance_dict,
                     "confidence_policy": "schema_compatibility_default_only_calculator_is_deterministic",
                 }
             )
-            for finding in exposed_findings:
+            for finding in result.findings:
                 recs.append(f"[{finding.severity}] ({finding.code}) {finding.message}")
 
             if input_mode == "legacy_v4_physics_adapter":
@@ -982,14 +1081,84 @@ class ToolDiePhysicsAgent(BaseAgent):
                 profile = _build_tandem_profile(policy)
                 result = evaluate_tandem(tandem_input, profile=profile)
             except (TypeError, ValueError) as exc:
-                return self._fail_closed_finding(line, "tandem", skill_used, metrics, recs, exc, is_validation=True)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "validation_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_validation_failure",
+                    }
+                )
+                recs.append(
+                    f"Invalid tandem engineering input or policy ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): invalid tandem input ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
             except Exception as exc:
-                return self._fail_closed_finding(line, "tandem", skill_used, metrics, recs, exc, is_validation=False)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "unexpected_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_unexpected_exception",
+                    }
+                )
+                recs.append(
+                    f"Unexpected tandem evaluation error ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): unexpected tandem error ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
 
-            status, exposed_findings, exposed_metrics, provenance_dict = _apply_legacy_quarantine(
-                result, status, input_mode, "legacy_v4_tandem_physics_adapter", adapter_meta,
-                _LEGACY_TANDEM_QUARANTINED_METRICS, _LEGACY_TANDEM_ALLOWED_FINDING_CODES
-            )
+            if input_mode == "legacy_v4_tandem_physics_adapter":
+                allowed_codes = set(_LEGACY_TANDEM_ALLOWED_FINDING_CODES)
+                exposed_findings = [f for f in result.findings if f.code in allowed_codes]
+                suppressed_finding_codes = [f.code for f in result.findings if f.code not in allowed_codes]
+
+                # Derive legacy tandem status solely from genuinely mapped legacy findings;
+                # synthetic reference-geometry findings cannot alter agent status.
+                legacy_tandem_status = "PASS"
+                for finding in exposed_findings:
+                    if finding.severity in _STATUS_SEVERITY:
+                        legacy_tandem_status = _merge_status(legacy_tandem_status, finding.severity)
+                status = _merge_status(status, legacy_tandem_status)
+
+                adapter_meta = dict(adapter_meta)
+                adapter_meta["suppressed_reference_finding_codes"] = suppressed_finding_codes
+                adapter_meta["status_derivation"] = "computed_solely_from_mapped_legacy_findings"
+            else:
+                exposed_findings = list(result.findings)
+                status = _merge_status(status, result.status)
+
+            provenance_dict = asdict(result.provenance)
+            provenance_dict["input_mode"] = input_mode
+            if adapter_meta:
+                provenance_dict["adapter_metadata"] = adapter_meta
+
+            exposed_metrics = dict(result.metrics)
+            if input_mode == "legacy_v4_tandem_physics_adapter":
+                for key in _LEGACY_TANDEM_QUARANTINED_METRICS:
+                    if key in exposed_metrics:
+                        exposed_metrics[key] = None
 
             metrics.update(exposed_metrics)
             metrics.update(
@@ -1042,14 +1211,84 @@ class ToolDiePhysicsAgent(BaseAgent):
                 profile = _build_transfer_profile(policy)
                 result = evaluate_transfer(transfer_input, profile=profile)
             except (TypeError, ValueError) as exc:
-                return self._fail_closed_finding(line, "transfer", skill_used, metrics, recs, exc, is_validation=True)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "validation_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_validation_failure",
+                    }
+                )
+                recs.append(
+                    f"Invalid transfer engineering input or policy ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): invalid transfer input ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
             except Exception as exc:
-                return self._fail_closed_finding(line, "transfer", skill_used, metrics, recs, exc, is_validation=False)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "unexpected_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_unexpected_exception",
+                    }
+                )
+                recs.append(
+                    f"Unexpected transfer evaluation error ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): unexpected transfer error ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
 
-            status, exposed_findings, exposed_metrics, provenance_dict = _apply_legacy_quarantine(
-                result, status, input_mode, "legacy_v4_transfer_physics_adapter", adapter_meta,
-                _LEGACY_TRANSFER_QUARANTINED_METRICS, _LEGACY_TRANSFER_ALLOWED_FINDING_CODES
-            )
+            if input_mode == "legacy_v4_transfer_physics_adapter":
+                allowed_codes = set(_LEGACY_TRANSFER_ALLOWED_FINDING_CODES)
+                exposed_findings = [f for f in result.findings if f.code in allowed_codes]
+                suppressed_finding_codes = [f.code for f in result.findings if f.code not in allowed_codes]
+
+                # Derive legacy transfer status solely from genuinely mapped legacy findings;
+                # synthetic reference-geometry findings cannot alter agent status.
+                legacy_transfer_status = "PASS"
+                for finding in exposed_findings:
+                    if finding.severity in _STATUS_SEVERITY:
+                        legacy_transfer_status = _merge_status(legacy_transfer_status, finding.severity)
+                status = _merge_status(status, legacy_transfer_status)
+
+                adapter_meta = dict(adapter_meta)
+                adapter_meta["suppressed_reference_finding_codes"] = suppressed_finding_codes
+                adapter_meta["status_derivation"] = "computed_solely_from_mapped_legacy_findings"
+            else:
+                exposed_findings = list(result.findings)
+                status = _merge_status(status, result.status)
+
+            provenance_dict = asdict(result.provenance)
+            provenance_dict["input_mode"] = input_mode
+            if adapter_meta:
+                provenance_dict["adapter_metadata"] = adapter_meta
+
+            exposed_metrics = dict(result.metrics)
+            if input_mode == "legacy_v4_transfer_physics_adapter":
+                for key in _LEGACY_TRANSFER_QUARANTINED_METRICS:
+                    if key in exposed_metrics:
+                        exposed_metrics[key] = None
 
             metrics.update(exposed_metrics)
             metrics.update(
@@ -1100,14 +1339,82 @@ class ToolDiePhysicsAgent(BaseAgent):
                 profile = _build_hot_stamping_profile(policy)
                 result = evaluate_hot_stamping(hs_input, profile=profile)
             except (TypeError, ValueError) as exc:
-                return self._fail_closed_finding(line, "hot-stamping", skill_used, metrics, recs, exc, is_validation=True)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "validation_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_validation_failure",
+                    }
+                )
+                recs.append(
+                    f"Invalid hot-stamping engineering input or policy ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): invalid hot-stamping input ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
             except Exception as exc:
-                return self._fail_closed_finding(line, "hot-stamping", skill_used, metrics, recs, exc, is_validation=False)
+                metrics.update(
+                    {
+                        "advisory_only": True,
+                        "unexpected_error": str(exc),
+                        "error_type": type(exc).__name__,
+                        "confidence_policy": "zero_on_unexpected_exception",
+                    }
+                )
+                recs.append(
+                    f"Unexpected hot-stamping evaluation error ({type(exc).__name__}): {exc}. "
+                    "Calculation aborted; human engineering verification required."
+                )
+                summary = f"Tool/Die & Process physics ({line}, CRITICAL_BLOCK): unexpected hot-stamping error ({type(exc).__name__})"
+                return AgentFinding(
+                    agent_name=self.name,
+                    roles_represented=self.roles,
+                    skill_used=skill_used,
+                    status="CRITICAL_BLOCK",
+                    summary=summary,
+                    metrics=metrics,
+                    recommendations=recs,
+                    confidence=0.0,
+                )
 
-            status, exposed_findings, exposed_metrics, provenance_dict = _apply_legacy_quarantine(
-                result, status, input_mode, "legacy_v4_hot_stamping_physics_adapter", adapter_meta,
-                _LEGACY_HOT_STAMPING_QUARANTINED_METRICS, _LEGACY_HOT_STAMPING_ALLOWED_FINDING_CODES
-            )
+            if input_mode == "legacy_v4_hot_stamping_physics_adapter":
+                allowed_codes = set(_LEGACY_HOT_STAMPING_ALLOWED_FINDING_CODES)
+                exposed_findings = [f for f in result.findings if f.code in allowed_codes]
+                suppressed_finding_codes = [f.code for f in result.findings if f.code not in allowed_codes]
+
+                legacy_hs_status = "PASS"
+                for finding in exposed_findings:
+                    if finding.severity in _STATUS_SEVERITY:
+                        legacy_hs_status = _merge_status(legacy_hs_status, finding.severity)
+                status = _merge_status(status, legacy_hs_status)
+
+                adapter_meta = dict(adapter_meta)
+                adapter_meta["suppressed_reference_finding_codes"] = suppressed_finding_codes
+                adapter_meta["status_derivation"] = "computed_solely_from_mapped_legacy_findings"
+            else:
+                exposed_findings = list(result.findings)
+                status = _merge_status(status, result.status)
+
+            provenance_dict = asdict(result.provenance)
+            provenance_dict["input_mode"] = input_mode
+            if adapter_meta:
+                provenance_dict["adapter_metadata"] = adapter_meta
+
+            exposed_metrics = dict(result.metrics)
+            if input_mode == "legacy_v4_hot_stamping_physics_adapter":
+                for key in _LEGACY_HOT_STAMPING_QUARANTINED_METRICS:
+                    if key in exposed_metrics:
+                        exposed_metrics[key] = None
 
             metrics.update(exposed_metrics)
             metrics.update(
