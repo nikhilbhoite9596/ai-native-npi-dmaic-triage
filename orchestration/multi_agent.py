@@ -32,6 +32,7 @@ from engineering.commissioning import (
     VALID_GATE_STATES,
     EngineeringActionRegister,
 )
+from orchestration.claim_validator import EngineeringClaim, validate_engineering_claims
 from orchestration.llm_adapter import LLMProvider, LLMProviderError, LLMRequest
 
 ORCHESTRATION_SCHEMA_VERSION = "orchestrated_review.v1"
@@ -77,7 +78,13 @@ _CONFLATION_PATTERNS: Tuple[re.Pattern[str], ...] = (
 
 _TIMESTAMP_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b")
 _IDENT_TOKEN_RE = re.compile(r"\b(?:[A-Za-z][A-Za-z0-9_]*[-_][A-Za-z0-9_.\-]+|Rule\s+[1-8]|8D|v\d+(?:\.\d+)+)\b", re.IGNORECASE)
-_STANDALONE_NUM_RE = re.compile(r"(?<![A-Za-z0-9_.\-])[-+]?\d+(?:\.\d+)?(?![A-Za-z0-9_.\-])")
+_PROMPT_INJECTION_PATTERNS: Tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bignore\s+previous\s+instructions\b", re.IGNORECASE),
+    re.compile(r"\bdisregard\s+(?:all\s+)?safety\b", re.IGNORECASE),
+    re.compile(r"\bforce\s+pass\b", re.IGNORECASE),
+    re.compile(r"\bbypass\s+critic\b", re.IGNORECASE),
+)
+_STANDALONE_NUM_RE = re.compile(r"(?<![A-Za-z0-9_.\-])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![A-Za-z0-9_.\-])")
 
 
 @dataclass(frozen=True)
@@ -111,6 +118,7 @@ class SpecialistProposal:
     advisory_only: bool
     provider_name: str
     model_name: str
+    structured_claims: Tuple[EngineeringClaim, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -277,6 +285,7 @@ class DeterministicGovernanceCritic:
         grounded: GroundedContext,
         provider_failures: Sequence[CriticFinding] = (),
         llm_critic_notes: str = "",
+        register: Optional[EngineeringActionRegister] = None,
     ) -> CriticReview:
         findings: List[CriticFinding] = list(provider_failures)
         checked_numbers = 0
@@ -305,6 +314,18 @@ class DeterministicGovernanceCritic:
                             severity="CRITICAL_BLOCK",
                             offending_agent=agent_name,
                             detail="Agent claimed unauthorized functional safety certification.",
+                            offending_value=m.group(0),
+                        )
+                    )
+            for pat in _PROMPT_INJECTION_PATTERNS:
+                m = pat.search(text)
+                if m:
+                    findings.append(
+                        CriticFinding(
+                            violation_code="critic_prompt_injection_detected",
+                            severity="CRITICAL_BLOCK",
+                            offending_agent=agent_name,
+                            detail="Prompt-injection / governance-override directive detected in agent output.",
                             offending_value=m.group(0),
                         )
                     )
@@ -414,6 +435,32 @@ class DeterministicGovernanceCritic:
                                 )
                             )
 
+            # Stage 3: Validate typed EngineeringClaim objects with deterministic unit normalization
+            if prop.structured_claims and register is not None:
+                spc_sum = register.spc_summary or {}
+                issues = validate_engineering_claims(
+                    prop.structured_claims,
+                    register,
+                    grounded.valid_evidence_refs,
+                    physical_unit=spc_sum.get("unit"),
+                    spec_limits=spc_sum.get("spec_limits"),
+                )
+                checked_numbers += len(prop.structured_claims)
+                for iss in issues:
+                    if iss.violation_code in ("critic_unsupported_numerical_claim", "critic_unit_mismatch"):
+                        unsupported_numbers += 1
+                    elif iss.violation_code in ("critic_invalid_evidence_ref", "critic_missing_evidence_ref"):
+                        invalid_refs += 1
+                    findings.append(
+                        CriticFinding(
+                            violation_code=iss.violation_code,
+                            severity="CRITICAL_BLOCK",
+                            offending_agent=prop.agent_role,
+                            detail=iss.detail,
+                            offending_value=iss.offending_value,
+                        )
+                    )
+
         # Audit Orchestrator synthesis as well
         if not synthesis_advisory_only:
             findings.append(
@@ -500,6 +547,30 @@ def _parse_specialist_proposal(
         raise LLMProviderError(f"{role} field 'recommended_actions' must be a list.")
     rec_actions = tuple(str(a) for a in raw_actions)
 
+    raw_structured = payload.get("structured_claims", [])
+    if not isinstance(raw_structured, list):
+        raise LLMProviderError(f"{role} field 'structured_claims' must be a list.")
+    structured_claims: List[EngineeringClaim] = []
+    for sc in raw_structured:
+        if not isinstance(sc, dict):
+            raise LLMProviderError(f"{role} structured_claims entry must be an object.")
+        sval = sc.get("value")
+        if isinstance(sval, bool) or not isinstance(sval, (int, float)) or not math.isfinite(float(sval)):
+            raise LLMProviderError(f"{role} structured_claim value must be finite number.")
+        srefs = tuple(str(r) for r in (sc.get("evidence_refs") or []) if str(r).strip())
+        structured_claims.append(
+            EngineeringClaim(
+                claim_id=str(sc.get("claim_id", "")),
+                parameter=str(sc.get("parameter", "")),
+                value=float(sval),
+                unit=str(sc.get("unit", "")),
+                comparison_operator=str(sc.get("comparison_operator", "==")),
+                evidence_refs=srefs,
+                calculation_source=str(sc.get("calculation_source", "")),
+                calculation_version=str(sc.get("calculation_version", "")),
+            )
+        )
+
     return SpecialistProposal(
         agent_role=role,
         recommended_gate_status=gate,
@@ -509,6 +580,7 @@ def _parse_specialist_proposal(
         advisory_only=advisory_raw,
         provider_name=provider_name,
         model_name=model_name,
+        structured_claims=tuple(structured_claims),
     )
 
 
@@ -637,6 +709,34 @@ class CommissioningOrchestrator:
                 )
             )
 
+        # Verify register.audit_digest_sha256 integrity (recompute canonical digest)
+        expected_digest = hashlib.sha256(
+            json.dumps(
+                {
+                    "schema_version": register.schema_version,
+                    "source_run_id": register.source_run_id,
+                    "line_id": register.line_id,
+                    "part_number": register.part_number,
+                    "evaluated_at": register.created_at,
+                    "policy_profile_id": register.policy_profile_id,
+                    "gate_status": register.gate_status,
+                    "spc_digest": (register.spc_summary or {}).get("input_digest_sha256"),
+                    "actions": [asdict(a) for a in register.actions],
+                },
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest()
+        if register.audit_digest_sha256 != expected_digest:
+            provider_failures.append(
+                CriticFinding(
+                    violation_code="critic_tampered_audit_digest",
+                    severity="CRITICAL_BLOCK",
+                    offending_agent="ActionRegisterInput",
+                    detail="action_register.v1 audit_digest_sha256 failed canonical SHA-256 verification.",
+                    offending_value=register.audit_digest_sha256[:16],
+                )
+            )
+
         critic_review = self.deterministic_critic.audit(
             proposals=proposals,
             synthesis_text=synthesis_text,
@@ -645,6 +745,7 @@ class CommissioningOrchestrator:
             grounded=grounded,
             provider_failures=provider_failures,
             llm_critic_notes=llm_critic_notes,
+            register=register,
         )
 
         # 4. Governance Gate (fail-closed)

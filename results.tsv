@@ -1,0 +1,6 @@
+commit	tests_passed	eval_status	runtime_ms	loc	status	description
+d1c511c	97/97	PASS	615	1454	baseline	Untouched baseline on autoresearch/dec20
+ed55555	97/97	PASS	546	1328	keep	Extract shared _fail_closed_finding helper (-126 LOC)
+679336d	97/97	PASS	529	1190	keep	Extract shared _apply_tightening_overrides helper across all 4 profile builders
+f848636	97/97	PASS	533	1144	keep	Extract shared _apply_legacy_quarantine helper across all 4 domains
+09874b6	97/97	PASS	529	1147	keep	Guard physics.blueing_pct with require_finite_number [0, 100] fail-closed check

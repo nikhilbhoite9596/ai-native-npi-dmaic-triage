@@ -1,9 +1,17 @@
-"""Phase B Multi-Agent Orchestration & Provider-Agnostic LLM Layer.
+"""Phase B + Stage 3 Multi-Agent Orchestration, Structured Claim Validation & LLM Adapter Layer.
 
 Consumes the frozen Phase A `action_register.v1` contract without modifying any
 deterministic physics or SPC calculations.
 """
 
+from orchestration.claim_validator import (
+    CLAIM_VALIDATOR_VERSION,
+    ClaimValidationIssue,
+    EngineeringClaim,
+    convert_unit_value,
+    extract_authoritative_parameters,
+    validate_engineering_claims,
+)
 from orchestration.llm_adapter import (
     AdversarialFaultInjectionProvider,
     AnthropicAdapter,
@@ -33,11 +41,14 @@ from orchestration.multi_agent import (
 __all__ = [
     "AdversarialFaultInjectionProvider",
     "AnthropicAdapter",
+    "CLAIM_VALIDATOR_VERSION",
+    "ClaimValidationIssue",
     "CommissioningOrchestrator",
     "CriticFinding",
     "CriticReview",
     "DeterministicGovernanceCritic",
     "DeterministicGroundedMockProvider",
+    "EngineeringClaim",
     "GeminiAdapter",
     "GovernedOrchestrationResult",
     "GroundedClaim",
@@ -50,6 +61,9 @@ __all__ = [
     "OpenAIAdapter",
     "ProviderConfig",
     "SpecialistProposal",
+    "convert_unit_value",
     "create_provider",
+    "extract_authoritative_parameters",
     "extract_grounded_context",
+    "validate_engineering_claims",
 ]

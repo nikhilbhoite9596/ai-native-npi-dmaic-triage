@@ -67,13 +67,18 @@ def _parse_utc(ts: str, field_name: str) -> datetime:
 
 @dataclass(frozen=True)
 class EvidenceArtifact:
-    """Single traceable commissioning evidence artifact."""
+    """Single traceable and optionally authenticated commissioning evidence artifact."""
 
     artifact_id: str
     artifact_type: str  # e.g., "spec_sheet", "calibration_record", "batch_telemetry_csv", "die_buyoff_checklist"
     recorded_at: str
     source_system: str
     metadata: Dict[str, Any]
+    source_record_id: Optional[str] = None
+    revision: Optional[str] = None
+    content_sha256: Optional[str] = None
+    applicable_equipment_id: Optional[str] = None
+    applicable_part_number: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +94,7 @@ class CommissioningPacket:
     artifacts: Tuple[EvidenceArtifact, ...]
     policy: SPCPolicyProfile = default_spc_policy()
     max_calibration_age_days: int = 180
+    require_evidence_authenticity: bool = False
 
 
 @dataclass(frozen=True)
@@ -121,6 +127,7 @@ class HumanSignOffRecord:
     decision: str  # "APPROVED" | "REJECTED" | "CONDITIONAL_HOLD"
     evidence_refs: Tuple[str, ...]
     notes: str = ""
+    register_digest_at_signoff: str = ""
 
 
 @dataclass(frozen=True)
@@ -140,6 +147,8 @@ class EngineeringActionRegister:
     actions: Tuple[ActionRegisterItem, ...]
     human_signoff: Optional[HumanSignOffRecord]
     advisory_only: bool = True
+    signoff_history: Tuple[HumanSignOffRecord, ...] = ()
+    verified_artifact_ids: Tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.advisory_only:
@@ -196,6 +205,18 @@ def _owner_for_finding(code: str) -> Tuple[str, str]:
         "spc_underpowered_capability_sample": (
             "Quality Engineer",
             "Collect at least 25 sequential in-control observations before formal capability sign-off.",
+        ),
+        "commissioning_evidence_integrity_mismatch": (
+            "Quality Engineering Manager",
+            "Quarantine tampered or mismatched evidence payload and verify SHA-256 content digest against source system.",
+        ),
+        "commissioning_evidence_scope_mismatch": (
+            "Quality Engineering Manager",
+            "Replace mismatched evidence artifact with one bound to the exact line/equipment and part number.",
+        ),
+        "commissioning_unauthenticated_evidence": (
+            "NPI Launch Engineer",
+            "Attach authenticated evidence metadata (content_sha256, revision, equipment/part binding) before buyoff.",
         ),
         "commissioning_future_dated_calibration": (
             "Metrology & Calibration Engineer",
@@ -334,6 +355,9 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
             spc_result = evaluate_spc_batch(packet.batch_csv, packet.spec, policy=packet.policy)
             spc_summary_dict = {
                 "module_version": spc_result.module_version,
+                "parameter_name": spc_result.parameter_name,
+                "unit": spc_result.unit,
+                "spec_limits": {"lsl": packet.spec.lsl, "usl": packet.spec.usl, "target": packet.spec.target},
                 "input_digest_sha256": spc_result.input_digest_sha256,
                 "gate_status": spc_result.gate_status,
                 "is_stable": spc_result.is_stable,
@@ -352,6 +376,49 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
         except (TypeError, ValueError) as exc:
             csv_refs = [a.artifact_id for a in by_type.get("batch_telemetry_csv", [])] or ["batch_telemetry_csv"]
             _add_action("spc_csv_validation_error", "CRITICAL_BLOCK", csv_refs, str(exc))
+
+    # 4b. Evidence authenticity, content integrity, and equipment/part scope binding checks
+    for art in packet.artifacts:
+        if art.applicable_equipment_id is not None and art.applicable_equipment_id != packet.line_id:
+            _add_action(
+                "commissioning_evidence_scope_mismatch",
+                "CRITICAL_BLOCK",
+                [art.artifact_id],
+                f"Artifact '{art.artifact_id}' bound to equipment '{art.applicable_equipment_id}' != '{packet.line_id}'",
+            )
+        if art.applicable_part_number is not None and art.applicable_part_number != packet.part_number:
+            _add_action(
+                "commissioning_evidence_scope_mismatch",
+                "CRITICAL_BLOCK",
+                [art.artifact_id],
+                f"Artifact '{art.artifact_id}' bound to part '{art.applicable_part_number}' != '{packet.part_number}'",
+            )
+        if art.artifact_type == "batch_telemetry_csv" and art.content_sha256 is not None and spc_result is not None:
+            if art.content_sha256.strip().lower() != spc_result.input_digest_sha256.lower():
+                _add_action(
+                    "commissioning_evidence_integrity_mismatch",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Artifact '{art.artifact_id}' content_sha256 does not match normalized batch CSV digest",
+                )
+        if packet.require_evidence_authenticity and art.artifact_type in REQUIRED_EVIDENCE_TYPES:
+            missing_auth = [
+                fld
+                for fld, val in (
+                    ("content_sha256", art.content_sha256),
+                    ("revision", art.revision),
+                    ("applicable_equipment_id", art.applicable_equipment_id),
+                    ("applicable_part_number", art.applicable_part_number),
+                )
+                if not val or not str(val).strip()
+            ]
+            if missing_auth:
+                _add_action(
+                    "commissioning_unauthenticated_evidence",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Strict authenticity mode: artifact '{art.artifact_id}' missing {', '.join(missing_auth)}",
+                )
 
     # 5. Reproducible audit digest across canonical serialized inputs + outputs
     canonical_payload = json.dumps(
@@ -384,6 +451,8 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
         actions=tuple(actions),
         human_signoff=None,
         advisory_only=True,
+        signoff_history=(),
+        verified_artifact_ids=tuple(a.artifact_id for a in packet.artifacts),
     )
 
 
@@ -396,38 +465,87 @@ def record_human_signoff(
     decision: str,
     evidence_refs: Sequence[str],
     notes: str = "",
+    requested_by_id: Optional[str] = None,
 ) -> EngineeringActionRegister:
-    """Applies an explicit, authorized human gate sign-off state transition.
+    """Performs an explicit, auditable human gate sign-off state transition.
 
     Enforces:
-      - `approver_id` must be non-empty.
-      - `approver_role` must be in `AUTHORIZED_SIGNOFF_ROLES`.
-      - `decision` must be one of ("APPROVED", "REJECTED", "CONDITIONAL_HOLD").
-      - `APPROVED` is strictly forbidden when `register.gate_status == "CRITICAL_BLOCK"`.
-      - `evidence_refs` must be non-empty.
+      - Valid non-empty approver_id and authorized approver_role.
+      - Separation of duties when `requested_by_id` is supplied (no self-approval).
+      - No `APPROVED` override on a `CRITICAL_BLOCK` register.
+      - Non-empty evidence_refs validated against the packet's verified artifact/action IDs.
+      - Append-only `signoff_history` ledger with `register_digest_at_signoff`.
     """
     if not isinstance(approver_id, str) or not approver_id.strip():
         raise ValueError("approver_id must be a non-empty string.")
     if approver_role not in AUTHORIZED_SIGNOFF_ROLES:
         raise PermissionError(
-            f"Unauthorized sign-off role '{approver_role}'. Authorized roles: {AUTHORIZED_SIGNOFF_ROLES}."
+            f"Approver role '{approver_role}' is not authorized for commissioning sign-off. "
+            f"Authorized roles: {AUTHORIZED_SIGNOFF_ROLES}"
         )
-    if decision not in ("APPROVED", "REJECTED", "CONDITIONAL_HOLD"):
-        raise ValueError(f"Unsupported sign-off decision '{decision}'.")
-    if decision == "APPROVED" and register.gate_status == "CRITICAL_BLOCK":
+    if requested_by_id is not None and requested_by_id.strip() == approver_id.strip():
         raise PermissionError(
-            "Cannot record APPROVED sign-off while gate_status is CRITICAL_BLOCK; resolve critical blockers first."
+            f"Separation-of-duties violation: approver '{approver_id}' cannot self-approve their own submission."
         )
-    if not evidence_refs:
-        raise ValueError("Human sign-off must reference at least one evidence record.")
     _parse_utc(timestamp, "signoff.timestamp")
+    if decision not in ("APPROVED", "REJECTED", "CONDITIONAL_HOLD"):
+        raise ValueError(f"Invalid sign-off decision '{decision}'.")
+    if not evidence_refs:
+        raise ValueError("Human sign-off must include at least one evidence_ref.")
+    if register.gate_status == "CRITICAL_BLOCK" and decision == "APPROVED":
+        raise PermissionError(
+            "Cannot record decision='APPROVED' on a register in CRITICAL_BLOCK state. "
+            "Resolve blocking evidence or statistical defects and re-evaluate first."
+        )
 
-    signoff = HumanSignOffRecord(
+    allowed_refs = set(register.verified_artifact_ids) | {a.action_id for a in register.actions} | {register.source_run_id}
+    if register.verified_artifact_ids:
+        unknown_refs = [r for r in evidence_refs if r not in allowed_refs]
+        if unknown_refs:
+            raise ValueError(
+                f"Sign-off cites evidence_ref(s) not belonging to commissioning packet: {unknown_refs}"
+            )
+
+    record = HumanSignOffRecord(
         approver_id=approver_id.strip(),
         approver_role=approver_role,
         timestamp=timestamp.strip(),
         decision=decision,
         evidence_refs=tuple(evidence_refs),
         notes=notes,
+        register_digest_at_signoff=register.audit_digest_sha256,
     )
-    return replace(register, human_signoff=signoff)
+    updated_history = register.signoff_history + (record,)
+    return replace(register, human_signoff=record, signoff_history=updated_history)
+
+
+def revoke_human_signoff(
+    register: EngineeringActionRegister,
+    *,
+    revoker_id: str,
+    revoker_role: str,
+    timestamp: str,
+    reason: str,
+) -> EngineeringActionRegister:
+    """Explicitly revokes an existing human sign-off while preserving append-only history."""
+    if register.human_signoff is None:
+        raise ValueError("Cannot revoke sign-off: register has no active human sign-off.")
+    if not isinstance(revoker_id, str) or not revoker_id.strip():
+        raise ValueError("revoker_id must be a non-empty string.")
+    if revoker_role not in AUTHORIZED_SIGNOFF_ROLES:
+        raise PermissionError(f"Revoker role '{revoker_role}' is not authorized.")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("Revocation reason must be non-empty.")
+    _parse_utc(timestamp, "revocation.timestamp")
+
+    revocation_record = HumanSignOffRecord(
+        approver_id=revoker_id.strip(),
+        approver_role=revoker_role,
+        timestamp=timestamp.strip(),
+        decision="REVOKED",
+        evidence_refs=register.human_signoff.evidence_refs,
+        notes=reason.strip(),
+        register_digest_at_signoff=register.audit_digest_sha256,
+    )
+    updated_history = register.signoff_history + (revocation_record,)
+    return replace(register, human_signoff=revocation_record, signoff_history=updated_history)

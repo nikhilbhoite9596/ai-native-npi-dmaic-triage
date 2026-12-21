@@ -1,0 +1,68 @@
+[blanking_burr_crane] (blanking_line) -> REQUIRES_HUMAN_SIGNOFF | Roles=23/23 | Conf=93.7% | Hash=f0c9a1f02f4d3f99
+   Reasons: Engineering/process failures requiring human review: spc_oee_agent, tool_die_physics_agent, logistics_warehouse_cranes_agent.; Readiness warnings requiring sign-off: planning_spares_agent.
+[tandem_class_a_double_blank] (tandem_line) -> BLOCKED_BY_EVAL | Roles=23/23 | Conf=93.3% | Hash=2482e037a8893218
+   Reasons: CRITICAL_BLOCK triggered by: tool_die_physics_agent, pfmea_safety_agent.; CapEx exceeds autonomous approval authority.; Engineering/process failures requiring human review: spc_oee_agent, equipment_controls_scada_agent, capex_cost_agent.; Readiness warnings requiring sign-off: machine_shop_cnc_agent, logistics_warehouse_cranes_agent, planning_spares_agent.
+[transfer_split] (transfer_progressive_line) -> REQUIRES_HUMAN_SIGNOFF | Roles=23/23 | Conf=92.9% | Hash=ad493ba704a37202
+   Reasons: Engineering/process failures requiring human review: spc_oee_agent, tool_die_physics_agent.; Readiness warnings requiring sign-off: materials_lab_agent, machine_shop_cnc_agent, pfmea_safety_agent.
+[hot_stamping_laser_quench] (hot_stamping_laser_line) -> BLOCKED_BY_EVAL | Roles=23/23 | Conf=93.3% | Hash=76eb072514b5a6ed
+   Reasons: CRITICAL_BLOCK triggered by: tool_die_physics_agent, materials_lab_agent, pfmea_safety_agent.; Engineering/process failures requiring human review: spc_oee_agent, equipment_controls_scada_agent, quality_dimensional_vse_agent.; Readiness warnings requiring sign-off: planning_spares_agent.
+[npi_ppap_auto_approve] (transfer_progressive_line) -> AUTO_APPROVED | Roles=23/23 | Conf=94.5% | Hash=02eb2748dea74fcd
+=== 1. Normal Typed Blanking (Mild Steel) ===
+Agent Status       : PASS
+Governance Decision: AUTO_APPROVED (audit_hash=d4285f460d875ec4)
+Roles Engaged      : 23/23
+Provenance         : engineering.blanking@5.0.0 | profile=blanking-v5.0-illustrative | mode=typed_blanking_inputs | advisory_only=True
+Static Forces      : F_cut=806.4 kN, F_strip=80.64 kN, F_req=1108.8 kN (36.96% of rated capacity)
+Edge & Nesting     : clearance=8.0%/side, burr=3.33%, utilization=78.34%
+
+=== 2. Abnormal Typed Blanking (Over-Clearance, Burr, Edge Damage) ===
+Agent Status       : FAIL
+Governance Decision: REQUIRES_HUMAN_SIGNOFF (audit_hash=ade3f7f14b10977b)
+Roles Engaged      : 23/23
+Provenance         : engineering.blanking@5.0.0 | profile=blanking-v5.0-illustrative | mode=typed_blanking_inputs | advisory_only=True
+Static Forces      : F_cut=806.4 kN, F_strip=80.64 kN, F_req=1108.8 kN (36.96% of rated capacity)
+Edge & Nesting     : clearance=13.0%/side, burr=8.0%, utilization=78.34%
+Findings / Actions :
+  - [FAIL] (blanking_over_clearance) Per-side clearance 13.00% > 10.0% maximum; risk of excessive burr and edge rollover.
+  - [FAIL] (blanking_excessive_burr) Burr height 8.00% of thickness exceeds 5.0% limit; inspect blade sharpness and clearance.
+  - [FAIL] (blanking_coil_edge_damage) Coil-edge damage detected; quarantine coil, inspect grabber pads/uncoiler guides, and check for blank camber or edge cracks.
+
+=== 3. Invalid Input (Boolean Thickness -> Fail-Safe Block) ===
+Agent Status       : CRITICAL_BLOCK
+Governance Decision: BLOCKED_BY_EVAL (audit_hash=3c99496d0c786bb2)
+Roles Engaged      : 23/23
+Validation Error   : TypeError: sheet_thickness_mm must be a real numeric value (int or float, not bool); got bool.
+Findings / Actions :
+  - Invalid blanking engineering input or policy (TypeError): sheet_thickness_mm must be a real numeric value (int or float, not bool); got bool.. Calculation aborted; human engineering verification required.
+
+1. Typed Normal Tandem   : disposition=AUTO_APPROVED | roles=23
+2. Typed Negative Margin : disposition=BLOCKED_BY_EVAL | safety_gate=BLOCK
+3. Legacy v4.2 Tandem    : disposition=BLOCKED_BY_EVAL | safety_gate=BLOCK
+=== 1. Normal 6-Station Transfer Press ===
+Agent Status : PASS | Disposition : AUTO_APPROVED
+Press Load   : 23000.0 kN (76.67%) | CrankMargin=24.0 deg | OEE=86.53%
+
+=== 2. Forming & Crank Margin Failure ===
+Agent Status : FAIL | Disposition : REQUIRES_HUMAN_SIGNOFF
+  * [FAIL] (transfer_low_crank_angle_margin) Crank-angle clearance margin 10.00 deg < 15.0 deg limit; reduce SPM or optimize transfer cam profile.
+  * [FAIL] (transfer_excessive_thinning) Measured thinning 27.50% exceeds 22.0% illustrative limit for mild_steel.
+
+=== 3. Safety Interlock & Collision Risk ===
+Agent Status : CRITICAL_BLOCK | Disposition : BLOCKED_BY_EVAL
+  * [CRITICAL_BLOCK] (transfer_crank_angle_interlock_unverified) 3D transfer-finger crank-angle interlock unverified; immediate die-crash hazard.
+  * [CRITICAL_BLOCK] (transfer_crank_angle_collision_risk) Required transfer angle 176.0 deg exceeds available die-open window 170.0 deg (margin -6.00 deg); collision risk.
+=== 1. Normal 22MnB5 Hot Stamping & 3D Laser ===
+Agent Status : PASS | Disposition : AUTO_APPROVED
+Metallurgy   : Furnace=930.0 C | Transfer=5.5 s | Quench=38.0 C/s | OEE=82.32%
+
+=== 2. Martensite Loss & 3D Laser HAZ Failure ===
+Agent Status : CRITICAL_BLOCK | Disposition : BLOCKED_BY_EVAL
+  * [CRITICAL_BLOCK] (hot_stamp_transfer_time_exceeded) Furnace-to-press transfer time 8.40 s exceeds 7.00 s limit; risks soft ferrite/bainite in crash part.
+  * [CRITICAL_BLOCK] (hot_stamp_quench_rate_below_critical) Die quench rate 21.0 C/s < 27.0 C/s; risks soft ferrite/bainite in crash part.
+  * [FAIL] (laser_haz_microcrack_exceeded) 3D laser HAZ micro-crack 68.0 um > 50.0 um limit; retune focal offset & N2 pressure.
+
+.................................................................................................
+----------------------------------------------------------------------
+Ran 97 tests in 0.120s
+
+OK
