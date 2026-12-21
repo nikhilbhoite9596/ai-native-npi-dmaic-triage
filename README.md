@@ -1,60 +1,64 @@
-# Stamping Expert v5.0: Deterministic Process Physics, Multi-Agent Plant OS & Governance Eval Harness
+# Stamping Expert: Governed AI-Native Industrial Commissioning & Process Physics Platform
 
 [![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B_Zero_Deps-22c55e?style=for-the-badge)](#quick-start)
 
-An **open-source, AI-native automotive stamping engineering and NPI orchestration platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Designed around a **process-based deterministic physics core** and an **Evals-Over-Roadmaps** governance architecture, v5.0 unifies **4 authoritative engineering physics engines**, all **5 stamping & post-processing line domains**, all **23 plant engineering/operations roles**, **11 reusable `SKILL.md` domain rulebooks**, **7 deterministic safety/governance gates**, and a **safety-gated continuous learning engine**.
+An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics & Batch Evidence Core -> Multi-Provider AI Orchestration & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **133 automated unit, integration, and adversarial tests**.
+
+## Architecture Overview (3-Layer Governed Stack)
+
+1. **Layer 1 — Deterministic Engineering & Batch Evidence Core (`engineering/`):**
+   - **4 Authoritative Stamping & Laser Physics Engines:** `blanking.py`, `tandem.py`, `transfer.py`, and `hot_stamping.py` (delegated exclusively by `agents/tool_die_physics_agent.py` with tightening-only policy overrides and `CalculationProvenance`).
+   - **Phase A — Batch SPC & Commissioning Review Engine (`engineering/spc.py`, `engineering/commissioning.py`):**
+     - Strict fail-closed CSV parser (rejects duplicate headers, ambiguous columns, unit mismatches, non-monotonic timestamps, booleans, non-finite values, and `<2` rows).
+     - I-MR control chart math ($\hat{\sigma}_{\text{within}} = \overline{MR}/1.128$, overall $s$ for $P_p/P_{pk}$), stability-first capability classification (`validated_capability` vs. `descriptive_only_unstable` vs. `underpowered_sample` vs. `indeterminate_zero_variance`), and policy-versioned Nelson Rules 1–8 with reproducible row/window/threshold provenance.
+     - 3-state commissioning gate (`PASS`, `REVIEW_REQUIRED`, `CRITICAL_BLOCK`), frozen `action_register.v1` contract with SHA-256 audit digests, and explicit authorized human sign-off (`record_human_signoff`) that blocks `APPROVED` on `CRITICAL_BLOCK`.
+
+2. **Layer 2 — Provider-Agnostic Multi-Agent Orchestration & Adversarial Governance (`orchestration/`, `governance/adversarial_eval.py`):**
+   - **Provider-Agnostic LLM Adapters (`orchestration/llm_adapter.py`):** Zero-dependency REST adapters for **Gemini**, **OpenAI**, and **Anthropic** (via `urllib.request`, API keys read from env vars), plus `DeterministicGroundedMockProvider` and `AdversarialFaultInjectionProvider` for offline CI and red-team benchmarking.
+   - **Multi-Agent Pipeline & Independent Deterministic Critic (`orchestration/multi_agent.py`):** Consumes frozen `action_register.v1` payloads across Specialist Agents, Orchestrator synthesis, and an independent `DeterministicGovernanceCritic` emitting `orchestrated_review.v1`.
+   - **Adversarial Zero-Hallucination Benchmark (`governance/adversarial_eval.py`):** 10-scenario suite verifying **0 unsupported numerical claims escaped**, **0 `CRITICAL_BLOCK` downgrades escaped**, **0 PLC airgap breaches escaped**, and fail-closed `confidence=0.0` on malformed JSON or provider timeouts.
+
+3. **Layer 3 — Domain-Agnostic Core & Cross-Industry Portability (`core/domain_portability.py`, `domains/`):**
+   - **`IndustrialDomainAdapter` + `DomainRegistry`:** Single governed pipeline (`run_governed_commissioning`) shared across distinct physical-world verticals without duplicating SPC, commissioning, or governance code.
+   - **Verified Verticals:** `stamping_press_npi` (`domains/stamping_adapter.py`) and `datacenter_cdu_commissioning` (`domains/datacenter_cooling_adapter.py`, AI Data Center Liquid-Cooling CDU thermal commissioning) producing identical `action_register.v1` + `orchestrated_review.v1` contracts and identical adversarial protection.
 
 ## Engineering Principles & Safety Boundaries
-- **Deterministic & Traceable:** Every press tonnage, clearance, eccentricity, crank-angle margin, quench rate, and OEE calculation is deterministic, unit-explicit, and carries structured `CalculationProvenance`.
-- **No Fabricated Measurements:** Optional or legacy-omitted measurements remain `None` and are explicitly tracked in `assessment_coverage` (legacy adapters quarantine all synthetic reference-derived metrics and findings).
-- **Fail-Safe & Advisory-Only:** Every output carries `advisory_only=True` with a strict PLC write airgap (`plc_write_airgap_gate`). Invalid inputs, weakening policy overrides, or unexpected runtime exceptions fail closed to `CRITICAL_BLOCK` (`confidence=0.0`). This platform provides advisory engineering analysis only and makes no claim of IEC 61508, ISO 13849, or ISO 10218 safety certification.
+- **Deterministic Authority:** LLMs never calculate or invent physical or statistical values; every number in agent output is audited against `action_register.v1`.
+- **Fail-Closed & Advisory-Only:** Every output enforces `advisory_only=True` with a strict PLC/BMS write airgap. Invalid inputs, weakening policy overrides, Critic rejections, or provider failures fail closed to `CRITICAL_BLOCK` (`confidence=0.0`).
+- **No Unfounded Safety Claims:** This platform provides advisory engineering analysis only and makes no claim of IEC 61508, ISO 13849, or ISO 10218 safety certification.
 
-## Authoritative Process Physics Modules (`engineering/`)
-All four process modules are exclusively delegated to by `agents/tool_die_physics_agent.py` with typed dataclass/dict inputs, tightening-only policy overrides, and isolated legacy v4.2 adapters:
+## Test Coverage Summary (133 Automated Tests, Zero External Dependencies)
 
-| Module | Process Domain | Core Physics & Checks | Tests |
-| :--- | :--- | :--- | ---: |
-| `engineering/blanking.py` | Blanking Line | Shear force, per-side/diametral die clearance, burr ratio, press utilization, coil-edge damage, strip utilization | 8 unit + 9 integration |
-| `engineering/tandem.py` | Tandem Press Line | Multi-station loads, 4-corner eccentricity, hydraulic/nitrogen die cushion balance, inter-press transfer margins, Class-A cosmetics, OEE | 12 unit + 14 integration |
-| `engineering/transfer.py` | Transfer & Progressive Line | Multi-station bed loads, X-axis center of pressure & overturning moment, press energy, 3D crank-angle sync window, pitch error, forming/Cpk, OEE | 10 unit + 14 integration |
-| `engineering/hot_stamping.py` | Hot Stamping (PHS) & 3D Laser | 22MnB5 austenitizing window, soak/dew point, robotic transfer ceiling (<= 7.0 s), CCT quench rate (>= 27.0 C/s), HRC hardness, 3D laser HAZ & N2 gas, OEE | 9 unit + 9 integration |
-
-Plus **12 automated adversarial & continuous-learning evaluation harness tests** (`tests/test_eval_harness.py`) = **97 total tests** (zero external dependencies).
-
-## All 23 Plant Roles Orchestrated (`roles/registry.py` + `agents/`)
-| Specialist Agent | Plant Roles Represented | Core Skill |
-| :--- | :--- | :--- |
-| `spc_oee_agent.py` | Industrial Engineer, Production Engineer | `spc-nelson-eval` |
-| `tool_die_physics_agent.py` | Tool & Die Engineer, Process Engineer, Manufacturing Engineer | Authoritative `engineering/*` + Line-Specific Skills |
-| `equipment_controls_scada_agent.py` | Equipment Engineer, Controls Engineer, SCADA Engineer | `scada-controls-equipment` |
-| `materials_lab_agent.py` | Materials Engineer, Material Testing Lab Assistant | `machine-shop-cnc-materials` |
-| `machine_shop_cnc_agent.py` | Machine Shop Specialist, CNC Programmer | `machine-shop-cnc-materials` |
-| `quality_dimensional_vse_agent.py` | Quality Engineer, Dimensional Engineer, Vehicle Systems Engineer (VSE) | `npi-ppap-readiness` |
-| `logistics_warehouse_cranes_agent.py` | Warehouse Planner, Layout Optimizer, Inventory Control Specialist, Cranes Operations Specialist, Coil Grabber Specialist | `plant-logistics-cranes-planning` |
-| `planning_spares_agent.py` | Production Planner, Spares & Maintenance Planner | `plant-logistics-cranes-planning` |
-| `pfmea_safety_agent.py` | AIAG-VDA PFMEA Safety Gate (Severity 9-10 Hard Block) | `pfmea-rpn-gate` |
-| `capex_cost_agent.py` + `executive_opm_agent.py` | New Product Launch Executor & Orchestrator (NPI/OPM/EPM) | `npi-ppap-readiness` |
+| Suite | Module(s) Covered | Tests |
+| :--- | :--- | ---: |
+| `test_blanking*.py` | Blanking shear/clearance/burr physics + agent integration | 17 |
+| `test_tandem*.py` | Tandem press eccentricity, cushion balance, transfer, OEE | 26 |
+| `test_transfer*.py` | Transfer bed loads, overturning moment, 3D crank sync, OEE | 24 |
+| `test_hot_stamping*.py` | 22MnB5 austenitizing, quench rate, HRC, 3D laser HAZ | 18 |
+| `test_eval_harness.py` | 7 safety/governance gates + continuous learning engine | 12 |
+| `test_spc_commissioning.py` | Phase A I-MR SPC, Nelson Rules 1–8, `action_register.v1`, human sign-off | 14 |
+| `test_phase_b_orchestration.py` | Phase B multi-provider adapters, Deterministic Critic, 10-scenario adversarial benchmark | 15 |
+| `test_phase_c_domain_portability.py` | Phase C `DomainRegistry`, Stamping + Data Center CDU parity & adversarial defense | 7 |
 
 ## Quick Start
 ```bash
-# 1. Run all 97 engineering, integration, adversarial & continuous-learning tests
+# 1. Run all 133 unit, integration, adversarial, and portability tests
 python3 -m unittest discover -s tests -v
 
-# 2. Run all 5 stamping & post-processing line scenarios across all 23 roles
+# 2. Run Phase A (Batch SPC & Commissioning), Phase B (Multi-Agent & Adversarial), and Phase C (Domain Portability)
+python3 examples/commissioning_batch_e2e.py
+python3 examples/phase_b_orchestration_e2e.py
+python3 examples/phase_c_domain_portability_e2e.py
+
+# 3. Run all 5 stamping & post-processing line scenarios across all 23 plant roles
 python3 dmaic_agentic_triage.py --scenario all
 
-# 3. Run standalone and end-to-end agent examples for any process
+# 4. Run individual physics + agent end-to-end examples
 python3 examples/blanking_agent_e2e.py
 python3 examples/tandem_agent_e2e.py
 python3 examples/transfer_agent_e2e.py
 python3 examples/hot_stamping_agent_e2e.py
-
-# 4. List all 23 plant roles and line mappings
-python3 dmaic_agentic_triage.py --list-roles
-
-# 5. Run 3 safety-gated continuous learning cycles
-python3 dmaic_agentic_triage.py --continuous --cycles 3
 ```
 
-*All data, telemetry, coil specs, and scenarios in this repository are 100% synthetic and non-proprietary.*
+*All data, telemetry, coil specs, thermal profiles, and scenarios in this repository are 100% synthetic and non-proprietary.*
