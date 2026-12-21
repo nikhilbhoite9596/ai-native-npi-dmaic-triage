@@ -1,0 +1,40 @@
+{
+  "policy_version": "4.1.3",
+  "policy": {
+    "min_confidence": 0.82,
+    "auto_approve_capex_usd": 15000.0,
+    "min_takt_pct": 90.0,
+    "min_oee_pct": 80.0,
+    "blanking_max_burr_pct": 5.0,
+    "hot_stamp_max_transfer_sec": 6.7,
+    "laser_max_haz_um": 50.0,
+    "crane_max_load_pct": 85.0
+  },
+  "best_benchmark_score": 1.0,
+  "cycles_completed": 3,
+  "learned_patterns": [
+    "coil_edge_dent_to_blanking_camber_correlation",
+    "hot_stamp_transfer_delay_to_martensite_drop",
+    "iso_10218_2025_robot_cyber_pfl_hard_stop"
+  ],
+  "upgrade_history": [
+    {
+      "cycle": 1,
+      "version": "4.1.1",
+      "change": "tighten hot_stamp_max_transfer_sec -> 6.9s",
+      "score": 1.0
+    },
+    {
+      "cycle": 2,
+      "version": "4.1.2",
+      "change": "tighten hot_stamp_max_transfer_sec -> 6.8s",
+      "score": 1.0
+    },
+    {
+      "cycle": 3,
+      "version": "4.1.3",
+      "change": "tighten hot_stamp_max_transfer_sec -> 6.7s",
+      "score": 1.0
+    }
+  ]
+}

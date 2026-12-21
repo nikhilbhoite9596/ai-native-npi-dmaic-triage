@@ -1,0 +1,31 @@
+name: Stamping Expert v4 — Continuous Learning & Automated Upgrade Loop
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      cycles:
+        description: 'Number of self-learning eval cycles to run'
+        required: false
+        default: '3'
+
+jobs:
+  continuous-upgrade-loop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Safety-Gated Continuous Learning Cycles
+        run: python3 dmaic_agentic_triage.py --continuous --cycles "${{ github.event.inputs.cycles || '3' }}"
+      - name: Verify Zero Regressions After Upgrade
+        run: python3 -m unittest discover -s tests -v
+      - name: Upload Upgrade Ledger & Knowledge Base Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuous-learning-ledger
+          path: |
+            learning/knowledge_base.json
+            learning/upgrade_ledger.jsonl

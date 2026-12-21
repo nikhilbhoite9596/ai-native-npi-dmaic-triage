@@ -1,4 +1,4 @@
-"""Phase B + Stage 3 Multi-Agent Orchestration, Structured Claim Validation & LLM Adapter Layer.
+"""Multi-Agent Orchestration, Structured Claim Validation, Provider Resilience & LLM Adapter Layer.
 
 Consumes the frozen Phase A `action_register.v1` contract without modifying any
 deterministic physics or SPC calculations.
@@ -37,6 +37,12 @@ from orchestration.multi_agent import (
     SpecialistProposal,
     extract_grounded_context,
 )
+from orchestration.provider_resilience import (
+    PROVIDER_RESILIENCE_VERSION,
+    ProviderTelemetrySnapshot,
+    ResiliencePolicy,
+    ResilientLLMProvider,
+)
 
 __all__ = [
     "AdversarialFaultInjectionProvider",
@@ -59,7 +65,11 @@ __all__ = [
     "ORCHESTRATION_MODULE_VERSION",
     "ORCHESTRATION_SCHEMA_VERSION",
     "OpenAIAdapter",
+    "PROVIDER_RESILIENCE_VERSION",
     "ProviderConfig",
+    "ProviderTelemetrySnapshot",
+    "ResiliencePolicy",
+    "ResilientLLMProvider",
     "SpecialistProposal",
     "convert_unit_value",
     "create_provider",

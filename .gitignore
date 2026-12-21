@@ -1,7 +1,9 @@
-﻿
-# Local release archives, extracted backups, and demo media
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.DS_Store
 *.zip
-*.mp4
-ai-native-npi-dmaic-triage-v4/
-stamping_expert_*_release/
-stamping_expert_autoresearch_*/
+MANIFEST_SHA256.txt
+results.tsv
+run.log
