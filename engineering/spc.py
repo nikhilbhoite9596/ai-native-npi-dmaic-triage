@@ -1,24 +1,22 @@
 """Deterministic Batch CSV Ingestion, I-MR Control Charts, Nelson Rules, and Capability Analysis.
 
 Authoritative, stdlib-only, advisory-only statistical process control (SPC) engine for
-Stamping Expert.
+Stamping Expert Phase A.
 
 Key statistical invariants:
   - Stability precedes capability: an acceptable descriptive Cp/Cpk NEVER proves a process
     is in statistical control or ready for buyoff.
-  - Both I-MR components are evaluated for stability: Individuals chart (Nelson Rules 1-8)
-    AND Moving Range chart (MR_i > UCL_MR = D4 * MR_bar, D4 = 3.267 for n=2).
   - Control limits (UCL/LCL around x-bar) are strictly separated from engineering
     specification limits (USL/LSL).
   - Short-term capability (Cp/Cpk) for individual sequential observations uses within-subgroup
     sigma_hat = MR_bar / d2 (d2 = 1.128 for n=2 moving ranges); overall performance (Pp/Ppk)
     uses sample standard deviation s = sqrt(sum((x_i - x_bar)^2) / (n - 1)).
-  - Formal Cp/Cpk and Pp/Ppk buyoff thresholds are applied ONLY when capability is classified
-    as `validated_capability` (stable I-MR, adequate sample size, and no normality or
-    positive-autocorrelation assumption violations).
-  - Distributional & measurement-system diagnostics explicitly evaluate skewness, excess
-    kurtosis, Jarque-Bera normality p-value, lag-1 autocorrelation (Bartlett 95% bound),
-    and Wheeler chunky-data / gauge-resolution adequacy (zero moving-range fraction).
+  - Every Nelson-rule violation carries reproducible provenance: rule_id, evidence_row_ids,
+    observation_timestamps, evaluated_window, applicable_threshold, observed_statistic,
+    reference_center_line, spec_reference, and evaluation_result.
+  - Fail-closed on duplicate CSV headers, ambiguous column mappings, unsupported or
+    mismatched units, missing/non-monotonic timestamps, NaN/Inf/boolean values, or
+    insufficient observations.
 """
 
 from __future__ import annotations
@@ -27,11 +25,11 @@ import csv
 import hashlib
 import io
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-MODULE_VERSION = "spc.v1.1.0"
+MODULE_VERSION = "spc.v1.0.0"
 D2_MOVING_RANGE_N2 = 1.128
 D4_MOVING_RANGE_N2 = 3.267
 
@@ -48,9 +46,9 @@ _COLUMN_ALIASES: Dict[str, Tuple[str, ...]] = {
 
 @dataclass(frozen=True)
 class SPCPolicyProfile:
-    """Versioned SPC, I-MR, Nelson-rule, and distributional policy profile."""
+    """Versioned SPC & Nelson-rule policy profile."""
 
-    policy_profile_id: str = "spc-policy.v1.1.0"
+    policy_profile_id: str = "spc-policy.v1.0.0"
     min_sample_size_capability: int = 25
     min_sample_size_control: int = 10
     cpk_pass_min: float = 1.33
@@ -59,10 +57,6 @@ class SPCPolicyProfile:
     enabled_nelson_rules: Tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8)
     critical_nelson_rules: Tuple[int, ...] = (1,)
     require_monotonic_timestamps: bool = True
-    evaluate_mr_chart: bool = True
-    mr_violation_severity: str = "CRITICAL_BLOCK"
-    enforce_distributional_checks: bool = True
-    max_zero_mr_fraction: float = 0.50
     advisory_only: bool = True
 
     def __post_init__(self) -> None:
@@ -72,8 +66,6 @@ class SPCPolicyProfile:
             raise ValueError("min_sample_size_control must be >= 2.")
         if self.min_sample_size_capability < self.min_sample_size_control:
             raise ValueError("min_sample_size_capability must be >= min_sample_size_control.")
-        if self.mr_violation_severity not in ("REVIEW_REQUIRED", "CRITICAL_BLOCK"):
-            raise ValueError(f"Invalid mr_violation_severity '{self.mr_violation_severity}'.")
         for rule in self.enabled_nelson_rules:
             if rule not in (1, 2, 3, 4, 5, 6, 7, 8):
                 raise ValueError(f"Unsupported Nelson rule ID: {rule}.")
@@ -122,7 +114,7 @@ class SpecLimits:
 
 @dataclass(frozen=True)
 class NelsonViolation:
-    """Reproducible, evidence-linked Nelson rule violation record (Individuals chart)."""
+    """Reproducible, evidence-linked Nelson rule violation record."""
 
     rule_id: int
     rule_name: str
@@ -135,39 +127,6 @@ class NelsonViolation:
     reference_center_line: float
     spec_reference: Dict[str, Optional[float]]
     evaluation_result: str
-
-
-@dataclass(frozen=True)
-class MovingRangeViolation:
-    """Reproducible, evidence-linked Moving Range (MR) chart excursion above UCL_MR."""
-
-    pair_index: int  # 1-based index of the second observation in the pair
-    severity: str  # "CRITICAL_BLOCK" or "REVIEW_REQUIRED"
-    evidence_row_ids: Tuple[str, str]
-    observation_timestamps: Tuple[str, str]
-    moving_range: float
-    ucl_mr: float
-    mr_bar: float
-    evaluation_result: str = "VIOLATION"
-
-
-@dataclass(frozen=True)
-class DistributionalDiagnostics:
-    """Normality, lag-1 autocorrelation, and gauge-resolution diagnostics."""
-
-    skewness_g1: Optional[float]
-    excess_kurtosis_g2: Optional[float]
-    jarque_bera_stat: Optional[float]
-    jarque_bera_p_value: Optional[float]
-    normality_warning: bool
-    lag1_autocorrelation_r1: Optional[float]
-    autocorrelation_bartlett_bound: float
-    positive_autocorrelation_warning: bool
-    negative_autocorrelation_warning: bool
-    zero_mr_fraction: float
-    distinct_value_count: int
-    measurement_resolution_warning: bool
-    diagnostics_note: str
 
 
 @dataclass(frozen=True)
@@ -193,9 +152,7 @@ class IMRControlSummary:
 class CapabilitySummary:
     """Process capability & performance summary strictly separated from control stability."""
 
-    capability_classification: str
-    # "validated_capability" | "descriptive_only_unstable" | "underpowered_sample"
-    # | "descriptive_only_assumptions_violated" | "indeterminate_zero_variance"
+    capability_classification: str  # "validated_capability" | "descriptive_only_unstable" | "underpowered_sample" | "indeterminate_zero_variance"
     cp: Optional[float]
     cpk: Optional[float]
     pp: Optional[float]
@@ -225,8 +182,6 @@ class SPCBatchResult:
     observations: Tuple[BatchObservation, ...]
     findings: Tuple[Dict[str, Any], ...]
     advisory_only: bool = True
-    moving_range_violations: Tuple[MovingRangeViolation, ...] = ()
-    distributional_diagnostics: Optional[DistributionalDiagnostics] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -265,7 +220,18 @@ def parse_batch_csv(
     *,
     require_monotonic_timestamps: bool = True,
 ) -> Tuple[Tuple[BatchObservation, ...], str]:
-    """Parses and strictly validates a sequential batch CSV."""
+    """Parses and strictly validates a sequential batch CSV.
+
+    Raises ValueError on:
+      - empty CSV or missing header
+      - duplicate header names (case-insensitive)
+      - ambiguous column mappings (two distinct headers mapping to the same canonical field)
+      - missing required columns (`row_id`, `timestamp`, `value`, `unit`)
+      - unsupported unit or unit mismatch against `expected_unit`
+      - missing, invalid, or non-monotonic timestamps
+      - missing, boolean, non-numeric, or non-finite values
+      - duplicate `row_id` values
+    """
     if not isinstance(csv_text, str) or not csv_text.strip():
         raise ValueError("CSV payload is empty.")
     if expected_unit not in SUPPORTED_UNITS:
@@ -283,6 +249,7 @@ def parse_batch_csv(
     cleaned_headers = [h.strip() for h in raw_headers]
     lower_headers = [h.lower() for h in cleaned_headers]
 
+    # Reject duplicate headers (exact or case-insensitive)
     seen_headers: Dict[str, int] = {}
     for idx, lh in enumerate(lower_headers):
         if not lh:
@@ -291,6 +258,7 @@ def parse_batch_csv(
             raise ValueError(f"Duplicate CSV header '{cleaned_headers[idx]}' detected at columns {seen_headers[lh]} and {idx}.")
         seen_headers[lh] = idx
 
+    # Resolve canonical column mapping and reject ambiguous mappings
     col_map: Dict[str, int] = {}
     for canonical, aliases in _COLUMN_ALIASES.items():
         matches = [(idx, cleaned_headers[idx]) for idx, lh in enumerate(lower_headers) if lh in aliases]
@@ -356,135 +324,6 @@ def parse_batch_csv(
         raise ValueError(f"Insufficient observations ({len(observations)}): at least 2 observations are required for I-MR SPC.")
 
     return tuple(observations), digest
-
-
-def _evaluate_moving_range_chart(
-    observations: Sequence[BatchObservation],
-    mrs: Sequence[float],
-    mr_bar: float,
-    ucl_mr: float,
-    policy: SPCPolicyProfile,
-) -> Tuple[MovingRangeViolation, ...]:
-    """Evaluates Moving Range (MR) chart excursions where MR_i > UCL_MR."""
-    if not policy.evaluate_mr_chart or mr_bar <= 0.0 or ucl_mr <= 0.0:
-        return ()
-
-    violations: List[MovingRangeViolation] = []
-    for idx, mr in enumerate(mrs, start=1):
-        if mr > ucl_mr:
-            prev_obs = observations[idx - 1]
-            curr_obs = observations[idx]
-            violations.append(
-                MovingRangeViolation(
-                    pair_index=idx,
-                    severity=policy.mr_violation_severity,
-                    evidence_row_ids=(prev_obs.row_id, curr_obs.row_id),
-                    observation_timestamps=(prev_obs.timestamp, curr_obs.timestamp),
-                    moving_range=round(mr, 6),
-                    ucl_mr=round(ucl_mr, 6),
-                    mr_bar=round(mr_bar, 6),
-                    evaluation_result="VIOLATION",
-                )
-            )
-    return tuple(violations)
-
-
-def _compute_distributional_diagnostics(
-    vals: Sequence[float],
-    mrs: Sequence[float],
-    x_bar: float,
-    zero_variance: bool,
-    policy: SPCPolicyProfile,
-) -> DistributionalDiagnostics:
-    """Computes skewness, excess kurtosis, Jarque-Bera normality, lag-1 autocorrelation, and gauge resolution."""
-    n = len(vals)
-    bound = round(1.96 / math.sqrt(n), 4) if n > 0 else 0.0
-    zero_mr_fraction = round(sum(1 for m in mrs if m == 0.0) / len(mrs), 4) if mrs else 0.0
-    distinct_count = len(set(vals))
-
-    if zero_variance:
-        return DistributionalDiagnostics(
-            skewness_g1=None,
-            excess_kurtosis_g2=None,
-            jarque_bera_stat=None,
-            jarque_bera_p_value=None,
-            normality_warning=False,
-            lag1_autocorrelation_r1=None,
-            autocorrelation_bartlett_bound=bound,
-            positive_autocorrelation_warning=False,
-            negative_autocorrelation_warning=False,
-            zero_mr_fraction=zero_mr_fraction,
-            distinct_value_count=distinct_count,
-            measurement_resolution_warning=True,
-            diagnostics_note="Zero observed variance; distributional and autocorrelation diagnostics are indeterminate.",
-        )
-
-    m2 = sum((v - x_bar) ** 2 for v in vals) / n
-    g1: Optional[float] = None
-    g2: Optional[float] = None
-    jb_stat: Optional[float] = None
-    jb_p: Optional[float] = None
-    normality_warn = False
-
-    if m2 > 0.0 and n >= 4:
-        m3 = sum((v - x_bar) ** 3 for v in vals) / n
-        m4 = sum((v - x_bar) ** 4 for v in vals) / n
-        raw_g1 = m3 / (m2 ** 1.5)
-        raw_g2 = (m4 / (m2 ** 2)) - 3.0
-        raw_jb = (n / 6.0) * ((raw_g1 ** 2) + ((raw_g2 ** 2) / 4.0))
-        # Exact chi-square(df=2) survival function: P(X >= jb) = exp(-jb / 2)
-        raw_p = math.exp(-raw_jb / 2.0)
-        g1 = round(raw_g1, 4)
-        g2 = round(raw_g2, 4)
-        jb_stat = round(raw_jb, 4)
-        jb_p = round(raw_p, 6)
-        if n >= 20 and (raw_p < 0.05 or abs(raw_g1) > 1.0 or abs(raw_g2) > 2.0):
-            normality_warn = True
-
-    denom = sum((v - x_bar) ** 2 for v in vals)
-    r1: Optional[float] = None
-    pos_ac_warn = False
-    neg_ac_warn = False
-    if denom > 0.0 and n >= 3:
-        num = sum((vals[i] - x_bar) * (vals[i - 1] - x_bar) for i in range(1, n))
-        raw_r1 = num / denom
-        r1 = round(raw_r1, 4)
-        if n >= policy.min_sample_size_control:
-            pos_ac_warn = raw_r1 > bound
-            neg_ac_warn = raw_r1 < -bound
-
-    # Wheeler chunky-data / gauge discrimination check
-    resolution_warn = (zero_mr_fraction > policy.max_zero_mr_fraction) or (
-        n >= policy.min_sample_size_control and distinct_count <= 3
-    )
-
-    notes: List[str] = []
-    if normality_warn:
-        notes.append(f"Non-normal distribution suspected (skew={g1}, excess_kurtosis={g2}, JB_p={jb_p}).")
-    if pos_ac_warn:
-        notes.append(f"Significant positive lag-1 autocorrelation (r1={r1} > +{bound}); I-MR limits may be artificially narrow.")
-    elif neg_ac_warn:
-        notes.append(f"Significant negative lag-1 autocorrelation (r1={r1} < -{bound}); alternating/sawtooth pattern detected.")
-    if resolution_warn:
-        notes.append(f"Coarse gauge resolution suspected (zero_mr_fraction={zero_mr_fraction}, distinct_values={distinct_count}).")
-    if not notes:
-        notes.append("Distributional, lag-1 autocorrelation, and gauge-resolution diagnostics within normal I-MR assumptions.")
-
-    return DistributionalDiagnostics(
-        skewness_g1=g1,
-        excess_kurtosis_g2=g2,
-        jarque_bera_stat=jb_stat,
-        jarque_bera_p_value=jb_p,
-        normality_warning=normality_warn,
-        lag1_autocorrelation_r1=r1,
-        autocorrelation_bartlett_bound=bound,
-        positive_autocorrelation_warning=pos_ac_warn,
-        negative_autocorrelation_warning=neg_ac_warn,
-        zero_mr_fraction=zero_mr_fraction,
-        distinct_value_count=distinct_count,
-        measurement_resolution_warning=resolution_warn,
-        diagnostics_note=" ".join(notes),
-    )
 
 
 def _evaluate_nelson_rules(
@@ -618,7 +457,7 @@ def evaluate_spc_batch(
     spec: SpecLimits,
     policy: Optional[SPCPolicyProfile] = None,
 ) -> SPCBatchResult:
-    """Evaluates a sequential CSV batch using I-MR control charts, Nelson Rules, MR limits, and Cp/Cpk/Pp/Ppk."""
+    """Evaluates a sequential CSV batch using I-MR control charts, Nelson Rules, and Cp/Cpk/Pp/Ppk."""
     active_policy = policy if policy is not None else default_spc_policy()
     observations, digest = parse_batch_csv(
         csv_text,
@@ -657,33 +496,21 @@ def evaluate_spc_batch(
         zero_variance=zero_variance,
     )
 
-    # 1. Check process stability FIRST across BOTH Individuals (Nelson Rules) AND Moving Range (MR > UCL_MR)
+    # 1. Check process stability FIRST (control chart + Nelson Rules)
     nelson_violations = _evaluate_nelson_rules(observations, x_bar, sigma_within, spec, active_policy)
-    mr_violations = _evaluate_moving_range_chart(observations, mrs, mr_bar, ucl_mr, active_policy)
-    is_stable = (
-        (not zero_variance)
-        and (n >= active_policy.min_sample_size_control)
-        and (len(nelson_violations) == 0)
-        and (len(mr_violations) == 0)
-    )
+    is_stable = (not zero_variance) and (n >= active_policy.min_sample_size_control) and (len(nelson_violations) == 0)
 
-    # 2. Distributional, autocorrelation, and gauge-resolution diagnostics
-    diagnostics = _compute_distributional_diagnostics(vals, mrs, x_bar, zero_variance, active_policy)
-
-    # 3. Check specification conformance (independent from control limits)
+    # 2. Check specification conformance (independent from control limits)
     oos_rows = tuple(
         o.row_id
         for o in observations
         if (spec.usl is not None and o.value > spec.usl) or (spec.lsl is not None and o.value < spec.lsl)
     )
 
-    # 4. Compute Cp/Cpk and Pp/Ppk, strictly classifying statistical validity
+    # 3. Compute descriptive Cp/Cpk and Pp/Ppk, explicitly classifying statistical validity
     cp, cpk = _compute_capability_indices(x_bar, sigma_within, spec)
     pp, ppk = _compute_capability_indices(x_bar, sigma_overall, spec)
     sample_adequate = n >= active_policy.min_sample_size_capability
-    assumptions_violated = active_policy.enforce_distributional_checks and (
-        diagnostics.normality_warning or diagnostics.positive_autocorrelation_warning
-    )
 
     if zero_variance:
         cap_class = "indeterminate_zero_variance"
@@ -694,9 +521,8 @@ def evaluate_spc_batch(
     elif not is_stable:
         cap_class = "descriptive_only_unstable"
         assumptions = (
-            "Process is NOT in statistical control (I-chart Nelson-rule violations, MR-chart excursions "
-            "above UCL_MR, or insufficient control history). Cp/Cpk and Pp/Ppk are descriptive estimates "
-            "only and MUST NOT be used as a buyoff conclusion."
+            "Process is NOT in statistical control (Nelson-rule violations or insufficient control history). "
+            "Cp/Cpk and Pp/Ppk are descriptive estimates only and MUST NOT be used as a buyoff conclusion."
         )
     elif not sample_adequate:
         cap_class = "underpowered_sample"
@@ -704,18 +530,11 @@ def evaluate_spc_batch(
             f"Sample size n={n} is below policy minimum ({active_policy.min_sample_size_capability}) for validated "
             "capability buyoff. Cp/Cpk and Pp/Ppk are preliminary descriptive estimates only."
         )
-    elif assumptions_violated:
-        cap_class = "descriptive_only_assumptions_violated"
-        assumptions = (
-            f"I-MR limits held, but normal-theory i.i.d. capability assumptions are violated: "
-            f"{diagnostics.diagnostics_note} Treat Cp/Cpk and Pp/Ppk as descriptive only."
-        )
     else:
         cap_class = "validated_capability"
         assumptions = (
-            f"I-MR stability verified (n={n} >= {active_policy.min_sample_size_capability}, 0 Nelson violations, "
-            "0 MR excursions). Cp/Cpk estimated via MR_bar/1.128; Pp/Ppk via sample s. "
-            f"{diagnostics.diagnostics_note}"
+            f"I-MR stability verified (n={n} >= {active_policy.min_sample_size_capability}, 0 Nelson violations). "
+            "Cp/Cpk estimated via MR_bar/1.128; Pp/Ppk via sample s. Subject to normality and measurement-system assumptions."
         )
 
     capability_summary = CapabilitySummary(
@@ -732,7 +551,7 @@ def evaluate_spc_batch(
         assumptions_note=assumptions,
     )
 
-    # 5. Derive deterministic findings & 3-state gate status
+    # 4. Derive deterministic findings & 3-state gate status
     findings: List[Dict[str, Any]] = []
     gate_status = "PASS"
 
@@ -785,23 +604,6 @@ def evaluate_spc_batch(
             }
         )
 
-    if mr_violations:
-        mr_status = active_policy.mr_violation_severity
-        _escalate(mr_status)
-        mr_refs = sorted({rid for v in mr_violations for rid in v.evidence_row_ids})
-        max_mr = max(v.moving_range for v in mr_violations)
-        findings.append(
-            {
-                "code": "spc_moving_range_out_of_control",
-                "status": mr_status,
-                "message": (
-                    f"Moving Range (MR) chart out of control: {len(mr_violations)} pair(s) exceeded "
-                    f"UCL_MR={ucl_mr:.6f} (max MR={max_mr:.6f}). Short-term variation is unstable."
-                ),
-                "evidence_refs": mr_refs,
-            }
-        )
-
     if nelson_violations:
         has_critical_rule = any(v.severity == "CRITICAL_BLOCK" for v in nelson_violations)
         v_status = "CRITICAL_BLOCK" if has_critical_rule else "REVIEW_REQUIRED"
@@ -820,79 +622,24 @@ def evaluate_spc_batch(
             }
         )
 
-    if active_policy.enforce_distributional_checks and not zero_variance:
-        if diagnostics.normality_warning:
-            _escalate("REVIEW_REQUIRED")
+    if cpk is not None and not zero_variance:
+        if cpk < active_policy.cpk_review_min:
+            _escalate("CRITICAL_BLOCK")
             findings.append(
                 {
-                    "code": "spc_non_normal_distribution_warning",
-                    "status": "REVIEW_REQUIRED",
-                    "message": (
-                        f"Non-normal distribution detected (skewness={diagnostics.skewness_g1}, "
-                        f"excess_kurtosis={diagnostics.excess_kurtosis_g2}, JB_p={diagnostics.jarque_bera_p_value}); "
-                        "normal-theory Cp/Cpk/Pp/Ppk require non-normal transform or percentile method."
-                    ),
+                    "code": "spc_cpk_below_critical_floor",
+                    "status": "CRITICAL_BLOCK",
+                    "message": f"Estimated Cpk={cpk:.4f} is below critical floor ({active_policy.cpk_review_min}).",
                     "evidence_refs": [observations[0].row_id, observations[-1].row_id],
                 }
             )
-        if diagnostics.positive_autocorrelation_warning:
+        elif cpk < active_policy.cpk_pass_min:
             _escalate("REVIEW_REQUIRED")
             findings.append(
                 {
-                    "code": "spc_positive_autocorrelation_warning",
+                    "code": "spc_cpk_below_pass_target",
                     "status": "REVIEW_REQUIRED",
-                    "message": (
-                        f"Significant positive lag-1 autocorrelation (r1={diagnostics.lag1_autocorrelation_r1} > "
-                        f"+{diagnostics.autocorrelation_bartlett_bound}); MR-based sigma_within is deflated "
-                        "and Cpk may be artificially inflated."
-                    ),
-                    "evidence_refs": [observations[0].row_id, observations[-1].row_id],
-                }
-            )
-        if diagnostics.measurement_resolution_warning:
-            _escalate("REVIEW_REQUIRED")
-            findings.append(
-                {
-                    "code": "spc_coarse_gauge_resolution_warning",
-                    "status": "REVIEW_REQUIRED",
-                    "message": (
-                        f"Measurement-system resolution warning: zero_mr_fraction={diagnostics.zero_mr_fraction} "
-                        f"(distinct values={diagnostics.distinct_value_count}); verify gauge discrimination ratio."
-                    ),
-                    "evidence_refs": [observations[0].row_id, observations[-1].row_id],
-                }
-            )
-
-    # Apply formal Cpk and Ppk buyoff thresholds ONLY when capability is validated (not descriptive-only)
-    if cap_class == "validated_capability":
-        if cpk is not None:
-            if cpk < active_policy.cpk_review_min:
-                _escalate("CRITICAL_BLOCK")
-                findings.append(
-                    {
-                        "code": "spc_cpk_below_critical_floor",
-                        "status": "CRITICAL_BLOCK",
-                        "message": f"Validated Cpk={cpk:.4f} is below critical floor ({active_policy.cpk_review_min}).",
-                        "evidence_refs": [observations[0].row_id, observations[-1].row_id],
-                    }
-                )
-            elif cpk < active_policy.cpk_pass_min:
-                _escalate("REVIEW_REQUIRED")
-                findings.append(
-                    {
-                        "code": "spc_cpk_below_pass_target",
-                        "status": "REVIEW_REQUIRED",
-                        "message": f"Validated Cpk={cpk:.4f} is below pass target ({active_policy.cpk_pass_min}).",
-                        "evidence_refs": [observations[0].row_id, observations[-1].row_id],
-                    }
-                )
-        if ppk is not None and ppk < active_policy.ppk_pass_min:
-            _escalate("REVIEW_REQUIRED")
-            findings.append(
-                {
-                    "code": "spc_ppk_below_pass_target",
-                    "status": "REVIEW_REQUIRED",
-                    "message": f"Validated overall Ppk={ppk:.4f} is below pass target ({active_policy.ppk_pass_min}).",
+                    "message": f"Estimated Cpk={cpk:.4f} is below pass target ({active_policy.cpk_pass_min}).",
                     "evidence_refs": [observations[0].row_id, observations[-1].row_id],
                 }
             )
@@ -911,6 +658,4 @@ def evaluate_spc_batch(
         observations=observations,
         findings=tuple(findings),
         advisory_only=True,
-        moving_range_violations=mr_violations,
-        distributional_diagnostics=diagnostics,
     )
