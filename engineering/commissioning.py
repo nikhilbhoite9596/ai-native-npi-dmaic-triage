@@ -197,6 +197,30 @@ def _owner_for_finding(code: str) -> Tuple[str, str]:
             "Quality Engineer",
             "Collect at least 25 sequential in-control observations before formal capability sign-off.",
         ),
+        "commissioning_future_dated_calibration": (
+            "Metrology & Calibration Engineer",
+            "Correct invalid future-dated calibration timestamp and verify authentic gauge certificate before buyoff.",
+        ),
+        "spc_moving_range_out_of_control": (
+            "Process Engineer",
+            "Investigate short-term variation spike exceeding Moving Range UCL before running capability buyoff.",
+        ),
+        "spc_ppk_below_pass_target": (
+            "Process Engineer",
+            "Investigate overall run-to-run variation and centering to bring Ppk above target threshold.",
+        ),
+        "spc_non_normal_distribution_warning": (
+            "Quality Engineer",
+            "Verify distribution shape and apply non-normal capability transform or percentile method before sign-off.",
+        ),
+        "spc_positive_autocorrelation_warning": (
+            "Process Engineer",
+            "Investigate serial drift or thermal/tooling persistence causing positive lag-1 autocorrelation.",
+        ),
+        "spc_coarse_gauge_resolution_warning": (
+            "Metrology & Calibration Engineer",
+            "Verify measurement-system resolution and gauge discrimination ratio (excessive zero moving ranges).",
+        ),
     }
     return mapping.get(
         code,
@@ -249,6 +273,14 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
     # 2. Calibration freshness check (fail-closed on stale or expired calibration)
     for cal in by_type.get("calibration_record", []):
         cal_dt = _parse_utc(cal.recorded_at, f"artifact[{cal.artifact_id}].recorded_at")
+        if cal_dt > eval_dt:
+            _add_action(
+                "commissioning_future_dated_calibration",
+                "CRITICAL_BLOCK",
+                [cal.artifact_id],
+                f"Calibration '{cal.artifact_id}' recorded_at ({cal.recorded_at}) is in the future relative to evaluated_at ({packet.evaluated_at})",
+            )
+            continue
         age_days = (eval_dt - cal_dt).days
         expires_at = cal.metadata.get("expires_at")
         expired = False
@@ -308,6 +340,12 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
                 "control_summary": asdict(spc_result.control_summary),
                 "capability_summary": asdict(spc_result.capability_summary),
                 "nelson_violations": [asdict(v) for v in spc_result.nelson_violations],
+                "moving_range_violations": [asdict(v) for v in spc_result.moving_range_violations],
+                "distributional_diagnostics": (
+                    asdict(spc_result.distributional_diagnostics)
+                    if spc_result.distributional_diagnostics is not None
+                    else None
+                ),
             }
             for f in spc_result.findings:
                 _add_action(f["code"], f["status"], f["evidence_refs"], f["message"])

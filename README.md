@@ -3,7 +3,7 @@
 [![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B_Zero_Deps-22c55e?style=for-the-badge)](#quick-start)
 
-An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics & Batch Evidence Core -> Multi-Provider AI Orchestration & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **133 automated unit, integration, and adversarial tests**.
+An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics & Batch Evidence Core -> Multi-Provider AI Orchestration & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **143 automated unit, integration, and adversarial tests**.
 
 ## Architecture Overview (3-Layer Governed Stack)
 
@@ -28,7 +28,7 @@ An **open-source, AI-native industrial engineering and NPI commissioning platfor
 - **Fail-Closed & Advisory-Only:** Every output enforces `advisory_only=True` with a strict PLC/BMS write airgap. Invalid inputs, weakening policy overrides, Critic rejections, or provider failures fail closed to `CRITICAL_BLOCK` (`confidence=0.0`).
 - **No Unfounded Safety Claims:** This platform provides advisory engineering analysis only and makes no claim of IEC 61508, ISO 13849, or ISO 10218 safety certification.
 
-## Test Coverage Summary (133 Automated Tests, Zero External Dependencies)
+## Test Coverage Summary (143 Automated Tests, Zero External Dependencies)
 
 | Suite | Module(s) Covered | Tests |
 | :--- | :--- | ---: |
@@ -38,12 +38,13 @@ An **open-source, AI-native industrial engineering and NPI commissioning platfor
 | `test_hot_stamping*.py` | 22MnB5 austenitizing, quench rate, HRC, 3D laser HAZ | 18 |
 | `test_eval_harness.py` | 7 safety/governance gates + continuous learning engine | 12 |
 | `test_spc_commissioning.py` | Phase A I-MR SPC, Nelson Rules 1–8, `action_register.v1`, human sign-off | 14 |
+| `test_spc_statistical_hardening.py` | MR UCL excursions, `ppk_pass_min`, Jarque-Bera normality, lag-1 autocorrelation, gauge resolution, future calibration | 10 |
 | `test_phase_b_orchestration.py` | Phase B multi-provider adapters, Deterministic Critic, 10-scenario adversarial benchmark | 15 |
 | `test_phase_c_domain_portability.py` | Phase C `DomainRegistry`, Stamping + Data Center CDU parity & adversarial defense | 7 |
 
 ## Quick Start
 ```bash
-# 1. Run all 133 unit, integration, adversarial, and portability tests
+# 1. Run all 143 unit, integration, adversarial, and portability tests
 python3 -m unittest discover -s tests -v
 
 # 2. Run Phase A (Batch SPC & Commissioning), Phase B (Multi-Agent & Adversarial), and Phase C (Domain Portability)
