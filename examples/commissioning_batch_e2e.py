@@ -53,6 +53,7 @@ def main():
         clean_reg,
         approver_id="nbhoite",
         approver_role="Stamping Engineering Manager",
+        requested_by_id="submitter_engineer_01",
         timestamp="2026-12-20T10:05:00Z",
         decision="APPROVED",
         evidence_refs=("SPEC-BL-001", "CAL-GAUGE-042", "CSV-RUN-001"),

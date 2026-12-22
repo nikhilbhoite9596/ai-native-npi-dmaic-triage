@@ -1,21 +1,24 @@
-"""Append-Only Tamper-Evident Hash-Chained Audit Ledger (Stage 4).
+"""Append-Only Tamper-Evident Hash-Chained Audit Ledger with External Anchoring (Stage 4 + 7G).
 
-Provides cryptographic SHA-256 hash chaining (`prev_entry_sha256` -> `entry_sha256`)
-across commissioning evaluations, human sign-offs, revocations, Gage R&R studies,
-Evidence Graphs, and multi-agent orchestrated reviews. Any insertion, deletion,
-reordering, or post-hoc mutation of a historical entry is deterministically
-detected by `verify_ledger_integrity()`.
+Provides:
+  - Cryptographic SHA-256 hash chaining (`prev_entry_sha256` -> `entry_sha256`).
+  - `verify_ledger_integrity()` detecting mutations, insertions, deletions, or reordering.
+  - External trusted anchor checkpoints (`ExternalAnchorCheckpoint`,
+    `create_hmac_anchor_checkpoint`, `verify_ledger_against_anchor`) so even a full
+    local chain rewrite is deterministically detected against an independently held
+    HMAC-SHA256 checkpoint.
 """
 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Tuple
 
 AUDIT_LEDGER_SCHEMA_VERSION = "audit_ledger.v1"
-AUDIT_LEDGER_MODULE_VERSION = "audit_ledger.v1.0.0"
+AUDIT_LEDGER_MODULE_VERSION = "audit_ledger.v1.1.0"
 GENESIS_HASH = "0" * 64
 
 VALID_EVENT_TYPES: Tuple[str, ...] = (
@@ -193,6 +196,99 @@ def verify_ledger_integrity(entries: Tuple[LedgerEntry, ...]) -> LedgerIntegrity
                 f"Entry {idx}: tampered entry_sha256 (recomputed={recomputed[:12]}..., stored={entry.entry_sha256[:12]}...)."
             )
         expected_prev = entry.entry_sha256
+
+    return LedgerIntegrityReport(
+        valid=len(violations) == 0,
+        checked_entries=len(entries),
+        head_sha256=entries[-1].entry_sha256 if entries else GENESIS_HASH,
+        violations=tuple(violations),
+    )
+
+
+@dataclass(frozen=True)
+class ExternalAnchorCheckpoint:
+    """Externally retained HMAC-SHA256 checkpoint defending against full-chain rewrites."""
+
+    anchor_id: str
+    anchored_at_utc: str
+    entry_count: int
+    anchored_head_sha256: str
+    hmac_sha256_signature: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def _anchor_message(anchor_id: str, anchored_at_utc: str, entry_count: int, head_sha256: str) -> bytes:
+    return json.dumps(
+        {
+            "schema_version": AUDIT_LEDGER_SCHEMA_VERSION,
+            "anchor_id": anchor_id,
+            "anchored_at_utc": anchored_at_utc,
+            "entry_count": entry_count,
+            "anchored_head_sha256": head_sha256,
+        },
+        sort_keys=True,
+    ).encode("utf-8")
+
+
+def create_hmac_anchor_checkpoint(
+    ledger: AuditLedger,
+    *,
+    anchor_id: str,
+    secret_key: str,
+    anchored_at_utc: str,
+) -> ExternalAnchorCheckpoint:
+    """Creates an HMAC-SHA256 signed external anchor for the current ledger head."""
+    if not anchor_id or not anchor_id.strip():
+        raise ValueError("anchor_id must be non-empty.")
+    if not secret_key or len(secret_key) < 16:
+        raise ValueError("secret_key must be at least 16 characters.")
+    if not anchored_at_utc or not anchored_at_utc.strip():
+        raise ValueError("anchored_at_utc must be non-empty.")
+
+    msg = _anchor_message(anchor_id.strip(), anchored_at_utc.strip(), len(ledger.entries), ledger.head_sha256)
+    sig = hmac.new(secret_key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return ExternalAnchorCheckpoint(
+        anchor_id=anchor_id.strip(),
+        anchored_at_utc=anchored_at_utc.strip(),
+        entry_count=len(ledger.entries),
+        anchored_head_sha256=ledger.head_sha256,
+        hmac_sha256_signature=sig,
+    )
+
+
+def verify_ledger_against_anchor(
+    entries: Tuple[LedgerEntry, ...],
+    checkpoint: ExternalAnchorCheckpoint,
+    *,
+    secret_key: str,
+) -> LedgerIntegrityReport:
+    """Verifies internal chain integrity AND proves the ledger preserves the externally anchored prefix."""
+    base = verify_ledger_integrity(entries)
+    violations: List[str] = list(base.violations)
+
+    expected_msg = _anchor_message(
+        checkpoint.anchor_id,
+        checkpoint.anchored_at_utc,
+        checkpoint.entry_count,
+        checkpoint.anchored_head_sha256,
+    )
+    expected_sig = hmac.new(secret_key.encode("utf-8"), expected_msg, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_sig, checkpoint.hmac_sha256_signature):
+        violations.append("External anchor HMAC-SHA256 signature verification failed.")
+
+    if len(entries) < checkpoint.entry_count:
+        violations.append(
+            f"Ledger truncated below anchored checkpoint ({len(entries)} < {checkpoint.entry_count} entries)."
+        )
+    elif checkpoint.entry_count > 0:
+        observed_head = entries[checkpoint.entry_count - 1].entry_sha256
+        if observed_head != checkpoint.anchored_head_sha256:
+            violations.append(
+                f"Full-chain rewrite detected at entry {checkpoint.entry_count - 1}: "
+                f"expected anchored hash {checkpoint.anchored_head_sha256[:12]}..., got {observed_head[:12]}...."
+            )
 
     return LedgerIntegrityReport(
         valid=len(violations) == 0,

@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from engineering.spc import SPCBatchResult, SPCPolicyProfile, SpecLimits, default_spc_policy, evaluate_spc_batch
 
 ACTION_REGISTER_SCHEMA_VERSION = "action_register.v1"
-COMMISSIONING_MODULE_VERSION = "commissioning.v1.0.0"
+COMMISSIONING_MODULE_VERSION = "commissioning.v1.2.0"
 
 VALID_GATE_STATES: Tuple[str, ...] = ("PASS", "REVIEW_REQUIRED", "CRITICAL_BLOCK")
 AUTHORIZED_SIGNOFF_ROLES: Tuple[str, ...] = (
@@ -79,6 +79,7 @@ class EvidenceArtifact:
     content_sha256: Optional[str] = None
     applicable_equipment_id: Optional[str] = None
     applicable_part_number: Optional[str] = None
+    raw_content: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,7 @@ class HumanSignOffRecord:
     evidence_refs: Tuple[str, ...]
     notes: str = ""
     register_digest_at_signoff: str = ""
+    requested_by_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,7 @@ class EngineeringActionRegister:
     advisory_only: bool = True
     signoff_history: Tuple[HumanSignOffRecord, ...] = ()
     verified_artifact_ids: Tuple[str, ...] = ()
+    artifact_verification_states: Dict[str, str] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if not self.advisory_only:
@@ -377,30 +380,67 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
             csv_refs = [a.artifact_id for a in by_type.get("batch_telemetry_csv", [])] or ["batch_telemetry_csv"]
             _add_action("spc_csv_validation_error", "CRITICAL_BLOCK", csv_refs, str(exc))
 
-    # 4b. Evidence authenticity, content integrity, and equipment/part scope binding checks
+    # 4b. Granular evidence verification states (RECEIVED -> STRUCTURALLY_VALID -> INTEGRITY_VERIFIED
+    #     -> SOURCE_AUTHENTICATED -> SCOPE_VERIFIED -> ENGINEERING_VALIDATED | FAILED_VERIFICATION)
+    artifact_states: Dict[str, str] = {}
+    verified_ids: List[str] = []
+
     for art in packet.artifacts:
-        if art.applicable_equipment_id is not None and art.applicable_equipment_id != packet.line_id:
-            _add_action(
-                "commissioning_evidence_scope_mismatch",
-                "CRITICAL_BLOCK",
-                [art.artifact_id],
-                f"Artifact '{art.artifact_id}' bound to equipment '{art.applicable_equipment_id}' != '{packet.line_id}'",
-            )
-        if art.applicable_part_number is not None and art.applicable_part_number != packet.part_number:
-            _add_action(
-                "commissioning_evidence_scope_mismatch",
-                "CRITICAL_BLOCK",
-                [art.artifact_id],
-                f"Artifact '{art.artifact_id}' bound to part '{art.applicable_part_number}' != '{packet.part_number}'",
-            )
+        state = "STRUCTURALLY_VALID"
+        failed = False
+
+        # Content integrity verification for batch_telemetry_csv OR any artifact with raw_content
         if art.artifact_type == "batch_telemetry_csv" and art.content_sha256 is not None and spc_result is not None:
             if art.content_sha256.strip().lower() != spc_result.input_digest_sha256.lower():
+                failed = True
                 _add_action(
                     "commissioning_evidence_integrity_mismatch",
                     "CRITICAL_BLOCK",
                     [art.artifact_id],
                     f"Artifact '{art.artifact_id}' content_sha256 does not match normalized batch CSV digest",
                 )
+            else:
+                state = "INTEGRITY_VERIFIED"
+        elif art.raw_content is not None and art.content_sha256 is not None:
+            actual_hash = hashlib.sha256(art.raw_content.encode("utf-8")).hexdigest()
+            if art.content_sha256.strip().lower() != actual_hash.lower():
+                failed = True
+                _add_action(
+                    "commissioning_evidence_integrity_mismatch",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Artifact '{art.artifact_id}' content_sha256 does not match SHA-256 of raw_content",
+                )
+            else:
+                state = "INTEGRITY_VERIFIED"
+
+        if not failed and art.source_record_id and art.revision:
+            state = "SOURCE_AUTHENTICATED"
+
+        # Equipment and part scope binding
+        if art.applicable_equipment_id is not None:
+            if art.applicable_equipment_id != packet.line_id:
+                failed = True
+                _add_action(
+                    "commissioning_evidence_scope_mismatch",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Artifact '{art.artifact_id}' bound to equipment '{art.applicable_equipment_id}' != '{packet.line_id}'",
+                )
+            elif not failed:
+                state = "SCOPE_VERIFIED"
+        if art.applicable_part_number is not None:
+            if art.applicable_part_number != packet.part_number:
+                failed = True
+                _add_action(
+                    "commissioning_evidence_scope_mismatch",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Artifact '{art.artifact_id}' bound to part '{art.applicable_part_number}' != '{packet.part_number}'",
+                )
+            elif not failed:
+                state = "SCOPE_VERIFIED"
+
         if packet.require_evidence_authenticity and art.artifact_type in REQUIRED_EVIDENCE_TYPES:
             missing_auth = [
                 fld
@@ -413,12 +453,21 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
                 if not val or not str(val).strip()
             ]
             if missing_auth:
+                failed = True
                 _add_action(
                     "commissioning_unauthenticated_evidence",
                     "CRITICAL_BLOCK",
                     [art.artifact_id],
                     f"Strict authenticity mode: artifact '{art.artifact_id}' missing {', '.join(missing_auth)}",
                 )
+
+        if failed:
+            artifact_states[art.artifact_id] = "FAILED_VERIFICATION"
+        else:
+            if state == "SCOPE_VERIFIED" and gate_status == "PASS":
+                state = "ENGINEERING_VALIDATED"
+            artifact_states[art.artifact_id] = state
+            verified_ids.append(art.artifact_id)
 
     # 5. Reproducible audit digest across canonical serialized inputs + outputs
     canonical_payload = json.dumps(
@@ -452,7 +501,8 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
         human_signoff=None,
         advisory_only=True,
         signoff_history=(),
-        verified_artifact_ids=tuple(a.artifact_id for a in packet.artifacts),
+        verified_artifact_ids=tuple(verified_ids),
+        artifact_verification_states=artifact_states,
     )
 
 
@@ -461,11 +511,11 @@ def record_human_signoff(
     *,
     approver_id: str,
     approver_role: str,
+    requested_by_id: str,
     timestamp: str,
     decision: str,
     evidence_refs: Sequence[str],
     notes: str = "",
-    requested_by_id: Optional[str] = None,
 ) -> EngineeringActionRegister:
     """Performs an explicit, auditable human gate sign-off state transition.
 
@@ -483,7 +533,9 @@ def record_human_signoff(
             f"Approver role '{approver_role}' is not authorized for commissioning sign-off. "
             f"Authorized roles: {AUTHORIZED_SIGNOFF_ROLES}"
         )
-    if requested_by_id is not None and requested_by_id.strip() == approver_id.strip():
+    if not isinstance(requested_by_id, str) or not requested_by_id.strip():
+        raise ValueError("requested_by_id is mandatory for separation-of-duties governance and cannot be empty.")
+    if requested_by_id.strip().lower() == approver_id.strip().lower():
         raise PermissionError(
             f"Separation-of-duties violation: approver '{approver_id}' cannot self-approve their own submission."
         )
@@ -514,6 +566,7 @@ def record_human_signoff(
         evidence_refs=tuple(evidence_refs),
         notes=notes,
         register_digest_at_signoff=register.audit_digest_sha256,
+        requested_by_id=requested_by_id.strip(),
     )
     updated_history = register.signoff_history + (record,)
     return replace(register, human_signoff=record, signoff_history=updated_history)

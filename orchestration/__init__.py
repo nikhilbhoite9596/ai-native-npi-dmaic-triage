@@ -5,11 +5,13 @@ deterministic physics or SPC calculations.
 """
 
 from orchestration.claim_validator import (
+    APPROVED_MODEL_REGISTRY,
     CLAIM_VALIDATOR_VERSION,
     ClaimValidationIssue,
     EngineeringClaim,
     convert_unit_value,
     extract_authoritative_parameters,
+    is_approved_model_provenance,
     validate_engineering_claims,
 )
 from orchestration.llm_adapter import (
@@ -42,10 +44,12 @@ from orchestration.provider_resilience import (
     ProviderTelemetrySnapshot,
     ResiliencePolicy,
     ResilientLLMProvider,
+    is_transient_provider_error,
 )
 
 __all__ = [
     "AdversarialFaultInjectionProvider",
+    "APPROVED_MODEL_REGISTRY",
     "AnthropicAdapter",
     "CLAIM_VALIDATOR_VERSION",
     "ClaimValidationIssue",
@@ -75,5 +79,7 @@ __all__ = [
     "create_provider",
     "extract_authoritative_parameters",
     "extract_grounded_context",
+    "is_approved_model_provenance",
+    "is_transient_provider_error",
     "validate_engineering_claims",
 ]

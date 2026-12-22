@@ -1,28 +1,26 @@
-"""Metrology Uncertainty, AIAG MSA Gage R&R, and Capability Confidence Intervals (Stage 5).
+"""Metrology Uncertainty, AIAG MSA Gage R&R, and Capability Confidence Intervals (Stage 5 + 7A).
 
 Pure Python 3 standard-library deterministic metrology & statistical uncertainty engine:
-  1. `evaluate_gage_rr`: AIAG MSA 4th Edition Average-and-Range Gage R&R computing
-     Repeatability (EV), Reproducibility (AV), Part Variation (PV), Total GRR,
-     %Study Variation, %Tolerance, and Number of Distinct Categories (`ndc`).
-     Enforces 3-state gate:
-       - `PASS`: %GRR_tolerance < 10.0% AND ndc >= 5
-       - `REVIEW_REQUIRED`: 10.0% <= %GRR_tolerance <= 30.0% OR ndc < 5
-       - `CRITICAL_BLOCK`: %GRR_tolerance > 30.0% OR zero-resolution gauge (EV == 0 & PV == 0)
+  1. `evaluate_gage_rr`: AIAG MSA 4th Edition Average-and-Range Gage R&R using an
+     authoritative Tippett / ASTM E2587 / AIAG d2 constants table (supported subgroup
+     sizes k = 2..25; unsupported subgroup sizes fail closed with ValueError—zero
+     silent extrapolation). Explicitly distinguishes `%Tolerance` and `%Study Variation`
+     acceptance policies via separate gate statuses and configurable `acceptance_basis`.
   2. `compute_capability_confidence_intervals`: Two-sided 95% confidence intervals for
-     Cp, Cpk (Bissell / Zhang-Stenback-Wardrop), and Ppk so commissioning reviews do not
-     blindly trust point estimates on small sample sizes.
+     Cp (exact chi-square via Wilson-Hilferty cube-root transform), Cpk (Bissell /
+     Zhang-Stenback-Wardrop), and Ppk.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List, Mapping, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.0.0"
+METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.1.0"
 
-# Standard AIAG MSA d2* constants for range-based standard deviation estimation (m >= 15 / asymptotic)
-_D2_TABLE: Dict[int, float] = {
+# Authoritative ASTM E2587 / AIAG MSA / Tippett d2 constants for k = 2..25
+AUTHORITATIVE_D2_TABLE: Dict[int, float] = {
     2: 1.128,
     3: 1.693,
     4: 2.059,
@@ -32,16 +30,38 @@ _D2_TABLE: Dict[int, float] = {
     8: 2.847,
     9: 2.970,
     10: 3.078,
+    11: 3.173,
+    12: 3.258,
+    13: 3.336,
+    14: 3.407,
+    15: 3.472,
+    16: 3.532,
+    17: 3.588,
+    18: 3.640,
+    19: 3.689,
+    20: 3.735,
+    21: 3.778,
+    22: 3.819,
+    23: 3.858,
+    24: 3.895,
+    25: 3.931,
 }
 
+MIN_SUPPORTED_SUBGROUP = 2
+MAX_SUPPORTED_SUBGROUP = 25
+VALID_ACCEPTANCE_BASES: Tuple[str, ...] = ("tolerance", "study_variation", "both")
 
-def _d2_for(k: int) -> float:
-    if k in _D2_TABLE:
-        return _D2_TABLE[k]
-    if k > 10:
-        # Smooth asymptotic approximation for k > 10
-        return 3.078 + 0.08 * math.log(k / 10.0 + 1.0)
-    raise ValueError(f"Subgroup size k must be >= 2, got {k}.")
+
+def d2_constant(k: int) -> float:
+    """Returns authoritative ASTM E2587 / AIAG d2 constant for k in 2..25; fails closed otherwise."""
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise ValueError(f"Subgroup size k must be an integer, got {k!r}.")
+    if k not in AUTHORITATIVE_D2_TABLE:
+        raise ValueError(
+            f"Unsupported subgroup size k={k}. Authoritative d2 table supports "
+            f"{MIN_SUPPORTED_SUBGROUP} <= k <= {MAX_SUPPORTED_SUBGROUP}; silent extrapolation is prohibited."
+        )
+    return AUTHORITATIVE_D2_TABLE[k]
 
 
 def _check_finite(val: Any, label: str) -> float:
@@ -50,9 +70,31 @@ def _check_finite(val: Any, label: str) -> float:
     return float(val)
 
 
+def _chi2_quantile_wilson_hilferty(df: int, z: float) -> float:
+    """Wilson-Hilferty approximation for chi-square quantile with `df` degrees of freedom."""
+    a = 2.0 / (9.0 * df)
+    cube = max(0.0, 1.0 - a + z * math.sqrt(a))
+    return df * (cube ** 3)
+
+
+def _evaluate_pct_metric(pct_val: float, pass_max: float, block_gt: float) -> str:
+    if pct_val > block_gt:
+        return "CRITICAL_BLOCK"
+    if pct_val >= pass_max:
+        return "REVIEW_REQUIRED"
+    return "PASS"
+
+
+_GATE_ORDER = {"PASS": 0, "REVIEW_REQUIRED": 1, "CRITICAL_BLOCK": 2}
+
+
+def _worst_gate(a: str, b: str) -> str:
+    return a if _GATE_ORDER[a] >= _GATE_ORDER[b] else b
+
+
 @dataclass(frozen=True)
 class GageRRResult:
-    """Auditable AIAG MSA Gage R&R evaluation result."""
+    """Auditable AIAG MSA Gage R&R evaluation result with separated %Tolerance and %Study Variation gates."""
 
     module_version: str
     parameter_name: str
@@ -61,6 +103,7 @@ class GageRRResult:
     n_parts: int
     n_trials: int
     tolerance: float
+    acceptance_basis: str  # "tolerance" | "study_variation" | "both"
     sigma_ev_repeatability: float
     sigma_av_reproducibility: float
     sigma_grr: float
@@ -69,6 +112,8 @@ class GageRRResult:
     pct_grr_study_variation: float
     pct_grr_tolerance: float
     ndc: int
+    tolerance_gate_status: str
+    study_variation_gate_status: str
     gate_status: str  # "PASS" | "REVIEW_REQUIRED" | "CRITICAL_BLOCK"
     findings: Tuple[Dict[str, Any], ...]
     advisory_only: bool = True
@@ -83,17 +128,19 @@ def evaluate_gage_rr(
     parameter_name: str,
     unit: str,
     tolerance: float,
+    acceptance_basis: str = "tolerance",
     pass_max_pct_tol: float = 10.0,
     block_gt_pct_tol: float = 30.0,
+    pass_max_pct_sv: float = 10.0,
+    block_gt_pct_sv: float = 30.0,
     min_ndc: int = 5,
 ) -> GageRRResult:
-    """Evaluates a balanced AIAG MSA Gage R&R study.
-
-    `measurements` maps `operator_id -> [part_0_trials, part_1_trials, ...]`.
-    """
+    """Evaluates a balanced AIAG MSA Gage R&R study using authoritative d2 constants (2 <= k <= 25)."""
     tol = _check_finite(tolerance, "tolerance")
     if tol <= 0.0:
         raise ValueError("tolerance (USL - LSL) must be strictly positive.")
+    if acceptance_basis not in VALID_ACCEPTANCE_BASES:
+        raise ValueError(f"Unsupported acceptance_basis '{acceptance_basis}'. Valid: {VALID_ACCEPTANCE_BASES}.")
     if not isinstance(measurements, Mapping) or len(measurements) < 2:
         raise ValueError("Gage R&R requires at least 2 operators.")
 
@@ -105,6 +152,11 @@ def evaluate_gage_rr(
     n_trials = len(measurements[operators[0]][0])
     if n_trials < 2:
         raise ValueError("Gage R&R requires at least 2 repeat trials per part.")
+
+    # Validate authoritative d2 bounds up front (fail closed if > 25)
+    d2_trials = d2_constant(n_trials)
+    d2_ops = d2_constant(n_ops)
+    d2_parts = d2_constant(n_parts)
 
     # Validate balanced design & finite measurements
     cleaned: Dict[str, List[List[float]]] = {}
@@ -121,7 +173,7 @@ def evaluate_gage_rr(
             op_parts.append([_check_finite(v, f"{op}[part={p_idx}][trial={t}]") for t, v in enumerate(trials)])
         cleaned[op] = op_parts
 
-    # 1. Repeatability (EV) from average range across all operator-part cells
+    # 1. Repeatability (EV)
     cell_ranges: List[float] = []
     op_means: List[float] = []
     for op in operators:
@@ -133,20 +185,20 @@ def evaluate_gage_rr(
         op_means.append(sum(op_vals) / len(op_vals))
 
     r_double_bar = sum(cell_ranges) / len(cell_ranges)
-    sigma_ev = r_double_bar / _d2_for(n_trials)
+    sigma_ev = r_double_bar / d2_trials
 
-    # 2. Reproducibility (AV) from range of operator means
+    # 2. Reproducibility (AV)
     x_diff = max(op_means) - min(op_means)
-    av_term = (x_diff / _d2_for(n_ops)) ** 2 - (sigma_ev ** 2) / (n_parts * n_trials)
+    av_term = (x_diff / d2_ops) ** 2 - (sigma_ev ** 2) / (n_parts * n_trials)
     sigma_av = math.sqrt(max(0.0, av_term))
 
-    # 3. Part Variation (PV) from range of part means
+    # 3. Part Variation (PV)
     part_means: List[float] = []
     for p_idx in range(n_parts):
         vals = [v for op in operators for v in cleaned[op][p_idx]]
         part_means.append(sum(vals) / len(vals))
     r_p = max(part_means) - min(part_means)
-    sigma_pv = r_p / _d2_for(n_parts)
+    sigma_pv = r_p / d2_parts
 
     # 4. Total GRR, Total Variation, %StudyVar, %Tolerance, ndc
     sigma_grr = math.sqrt(sigma_ev ** 2 + sigma_av ** 2)
@@ -169,6 +221,7 @@ def evaluate_gage_rr(
             n_parts=n_parts,
             n_trials=n_trials,
             tolerance=tol,
+            acceptance_basis=acceptance_basis,
             sigma_ev_repeatability=0.0,
             sigma_av_reproducibility=0.0,
             sigma_grr=0.0,
@@ -177,6 +230,8 @@ def evaluate_gage_rr(
             pct_grr_study_variation=100.0,
             pct_grr_tolerance=100.0,
             ndc=0,
+            tolerance_gate_status="CRITICAL_BLOCK",
+            study_variation_gate_status="CRITICAL_BLOCK",
             gate_status="CRITICAL_BLOCK",
             findings=tuple(findings),
             advisory_only=True,
@@ -186,21 +241,28 @@ def evaluate_gage_rr(
     pct_grr_tol = 100.0 * ((6.0 * sigma_grr) / tol)
     ndc = 999 if sigma_grr == 0.0 else max(1, int(math.floor(1.41 * (sigma_pv / sigma_grr))))
 
-    gate_status = "PASS"
-    if pct_grr_tol > block_gt_pct_tol:
-        gate_status = "CRITICAL_BLOCK"
+    tol_gate = _evaluate_pct_metric(pct_grr_tol, pass_max_pct_tol, block_gt_pct_tol)
+    sv_gate = _evaluate_pct_metric(pct_grr_sv, pass_max_pct_sv, block_gt_pct_sv)
+
+    if acceptance_basis == "tolerance":
+        gate_status = tol_gate
+    elif acceptance_basis == "study_variation":
+        gate_status = sv_gate
+    else:
+        gate_status = _worst_gate(tol_gate, sv_gate)
+
+    if tol_gate == "CRITICAL_BLOCK":
         findings.append(
             {
                 "code": "msa_grr_exceeds_30pct_tolerance",
                 "status": "CRITICAL_BLOCK",
                 "message": (
                     f"Gage R&R consumes {pct_grr_tol:.2f}% of tolerance (>{block_gt_pct_tol:.1f}% limit); "
-                    "measurement system is unacceptable for SPC commissioning buyoff."
+                    "measurement system is unacceptable for specification conformance."
                 ),
             }
         )
-    elif pct_grr_tol >= pass_max_pct_tol:
-        gate_status = "REVIEW_REQUIRED"
+    elif tol_gate == "REVIEW_REQUIRED":
         findings.append(
             {
                 "code": "msa_grr_marginal_10_to_30pct",
@@ -212,9 +274,31 @@ def evaluate_gage_rr(
             }
         )
 
+    if sv_gate == "CRITICAL_BLOCK" and acceptance_basis in ("study_variation", "both"):
+        findings.append(
+            {
+                "code": "msa_grr_exceeds_30pct_study_variation",
+                "status": "CRITICAL_BLOCK",
+                "message": (
+                    f"Gage R&R is {pct_grr_sv:.2f}% of Study Variation (>{block_gt_pct_sv:.1f}% limit); "
+                    "measurement system cannot reliably resolve process variation."
+                ),
+            }
+        )
+    elif sv_gate == "REVIEW_REQUIRED" and acceptance_basis in ("study_variation", "both"):
+        findings.append(
+            {
+                "code": "msa_grr_marginal_study_variation",
+                "status": "REVIEW_REQUIRED",
+                "message": (
+                    f"Gage R&R is {pct_grr_sv:.2f}% of Study Variation "
+                    f"(marginal {pass_max_pct_sv:.1f}%-{block_gt_pct_sv:.1f}% band)."
+                ),
+            }
+        )
+
     if ndc < min_ndc:
-        if gate_status == "PASS":
-            gate_status = "REVIEW_REQUIRED"
+        gate_status = _worst_gate(gate_status, "REVIEW_REQUIRED")
         findings.append(
             {
                 "code": "msa_insufficient_ndc",
@@ -231,6 +315,7 @@ def evaluate_gage_rr(
         n_parts=n_parts,
         n_trials=n_trials,
         tolerance=round(tol, 6),
+        acceptance_basis=acceptance_basis,
         sigma_ev_repeatability=round(sigma_ev, 6),
         sigma_av_reproducibility=round(sigma_av, 6),
         sigma_grr=round(sigma_grr, 6),
@@ -239,6 +324,8 @@ def evaluate_gage_rr(
         pct_grr_study_variation=round(pct_grr_sv, 3),
         pct_grr_tolerance=round(pct_grr_tol, 3),
         ndc=ndc,
+        tolerance_gate_status=tol_gate,
+        study_variation_gate_status=sv_gate,
         gate_status=gate_status,
         findings=tuple(findings),
         advisory_only=True,
@@ -252,12 +339,15 @@ class CapabilityConfidenceReport:
     module_version: str
     sample_size: int
     confidence_level: float
+    cp_point: Optional[float]
+    cp_lcl_95: Optional[float]
+    cp_ucl_95: Optional[float]
     cpk_point: float
     cpk_lcl_95: float
     cpk_ucl_95: float
-    ppk_point: float | None
-    ppk_lcl_95: float | None
-    ppk_ucl_95: float | None
+    ppk_point: Optional[float]
+    ppk_lcl_95: Optional[float]
+    ppk_ucl_95: Optional[float]
     policy_min_cpk: float
     lcl_meets_policy: bool
     gate_status: str  # "PASS" | "REVIEW_REQUIRED" | "CRITICAL_BLOCK"
@@ -272,11 +362,12 @@ def compute_capability_confidence_intervals(
     *,
     sample_size: int,
     cpk: float,
-    ppk: float | None = None,
+    cp: Optional[float] = None,
+    ppk: Optional[float] = None,
     policy_min_cpk: float = 1.33,
     z_alpha_2: float = 1.959963984540054,
 ) -> CapabilityConfidenceReport:
-    """Computes Bissell / Zhang-Stenback-Wardrop 95% two-sided confidence intervals for Cpk/Ppk."""
+    """Computes two-sided 95% confidence intervals for Cp (chi-square) and Cpk/Ppk (Bissell)."""
     if isinstance(sample_size, bool) or not isinstance(sample_size, int) or sample_size < 2:
         raise ValueError("sample_size must be an integer >= 2.")
     cpk_val = _check_finite(cpk, "cpk")
@@ -284,16 +375,27 @@ def compute_capability_confidence_intervals(
     if min_req <= 0.0:
         raise ValueError("policy_min_cpk must be > 0.")
 
-    def _ci_bounds(est: float) -> Tuple[float, float]:
+    def _bissell_bounds(est: float) -> Tuple[float, float]:
         se = math.sqrt((1.0 / (9.0 * sample_size)) + (est ** 2) / (2.0 * (sample_size - 1)))
         return (est - z_alpha_2 * se, est + z_alpha_2 * se)
 
-    cpk_lcl, cpk_ucl = _ci_bounds(cpk_val)
+    cp_val: Optional[float] = None
+    cp_lcl: Optional[float] = None
+    cp_ucl: Optional[float] = None
+    if cp is not None:
+        cp_val = _check_finite(cp, "cp")
+        df = sample_size - 1
+        chi2_lo = _chi2_quantile_wilson_hilferty(df, -z_alpha_2)
+        chi2_hi = _chi2_quantile_wilson_hilferty(df, +z_alpha_2)
+        cp_lcl = cp_val * math.sqrt(chi2_lo / df)
+        cp_ucl = cp_val * math.sqrt(chi2_hi / df)
+
+    cpk_lcl, cpk_ucl = _bissell_bounds(cpk_val)
     ppk_lcl = ppk_ucl = None
-    ppk_val: float | None = None
+    ppk_val: Optional[float] = None
     if ppk is not None:
         ppk_val = _check_finite(ppk, "ppk")
-        ppk_lcl, ppk_ucl = _ci_bounds(ppk_val)
+        ppk_lcl, ppk_ucl = _bissell_bounds(ppk_val)
 
     lcl_ok = cpk_lcl >= min_req
     if cpk_val < min_req:
@@ -316,6 +418,9 @@ def compute_capability_confidence_intervals(
         module_version=METROLOGY_MODULE_VERSION,
         sample_size=sample_size,
         confidence_level=0.95,
+        cp_point=round(cp_val, 4) if cp_val is not None else None,
+        cp_lcl_95=round(cp_lcl, 4) if cp_lcl is not None else None,
+        cp_ucl_95=round(cp_ucl, 4) if cp_ucl is not None else None,
         cpk_point=round(cpk_val, 4),
         cpk_lcl_95=round(cpk_lcl, 4),
         cpk_ucl_95=round(cpk_ucl, 4),

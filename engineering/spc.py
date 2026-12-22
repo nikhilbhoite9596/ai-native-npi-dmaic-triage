@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-MODULE_VERSION = "spc.v1.1.0"
+MODULE_VERSION = "spc.v1.2.0"
 D2_MOVING_RANGE_N2 = 1.128
 D4_MOVING_RANGE_N2 = 3.267
 
@@ -62,6 +62,7 @@ class SPCPolicyProfile:
     evaluate_mr_chart: bool = True
     mr_violation_severity: str = "CRITICAL_BLOCK"
     enforce_distributional_checks: bool = True
+    flag_negative_autocorrelation: bool = False
     max_zero_mr_fraction: float = 0.50
     advisory_only: bool = True
 
@@ -84,6 +85,14 @@ class SPCPolicyProfile:
 
 def default_spc_policy() -> SPCPolicyProfile:
     return SPCPolicyProfile()
+
+
+def strict_spc_policy() -> SPCPolicyProfile:
+    """Strict Stage 7C capability validity policy flagging both positive and negative autocorrelation."""
+    return SPCPolicyProfile(
+        policy_profile_id="spc-policy.v1.2.0-strict",
+        flag_negative_autocorrelation=True,
+    )
 
 
 @dataclass(frozen=True)
@@ -617,6 +626,8 @@ def evaluate_spc_batch(
     csv_text: str,
     spec: SpecLimits,
     policy: Optional[SPCPolicyProfile] = None,
+    *,
+    gage_rr_result: Optional[Any] = None,
 ) -> SPCBatchResult:
     """Evaluates a sequential CSV batch using I-MR control charts, Nelson Rules, MR limits, and Cp/Cpk/Pp/Ppk."""
     active_policy = policy if policy is not None else default_spc_policy()
@@ -681,15 +692,24 @@ def evaluate_spc_batch(
     cp, cpk = _compute_capability_indices(x_bar, sigma_within, spec)
     pp, ppk = _compute_capability_indices(x_bar, sigma_overall, spec)
     sample_adequate = n >= active_policy.min_sample_size_capability
+    neg_ac_flagged = active_policy.flag_negative_autocorrelation and diagnostics.negative_autocorrelation_warning
     assumptions_violated = active_policy.enforce_distributional_checks and (
-        diagnostics.normality_warning or diagnostics.positive_autocorrelation_warning
+        diagnostics.normality_warning or diagnostics.positive_autocorrelation_warning or neg_ac_flagged
     )
+    msa_gate = getattr(gage_rr_result, "gate_status", None) if gage_rr_result is not None else None
+    resolution_flagged = active_policy.enforce_distributional_checks and diagnostics.measurement_resolution_warning
 
     if zero_variance:
         cap_class = "indeterminate_zero_variance"
         assumptions = (
             "Zero observed variance (sigma_within=0 or sigma_overall=0). Check gauge resolution, "
             "frozen sensor telemetry, or stuck PLC historian feed before interpreting capability."
+        )
+    elif msa_gate == "CRITICAL_BLOCK":
+        cap_class = "invalid_measurement_system"
+        assumptions = (
+            "Measurement system failed AIAG MSA Gage R&R (CRITICAL_BLOCK). Process capability cannot "
+            "be validated until gauge repeatability/reproducibility is corrected."
         )
     elif not is_stable:
         cap_class = "descriptive_only_unstable"
@@ -703,6 +723,12 @@ def evaluate_spc_batch(
         assumptions = (
             f"Sample size n={n} is below policy minimum ({active_policy.min_sample_size_capability}) for validated "
             "capability buyoff. Cp/Cpk and Pp/Ppk are preliminary descriptive estimates only."
+        )
+    elif msa_gate == "REVIEW_REQUIRED" or resolution_flagged:
+        cap_class = "provisional_measurement_uncertainty"
+        assumptions = (
+            "Measurement uncertainty warning (marginal Gage R&R or coarse gauge resolution). "
+            "Capability indices are provisional and require MSA verification before formal buyoff."
         )
     elif assumptions_violated:
         cap_class = "descriptive_only_assumptions_violated"
@@ -849,6 +875,19 @@ def evaluate_spc_batch(
                     "evidence_refs": [observations[0].row_id, observations[-1].row_id],
                 }
             )
+        if neg_ac_flagged:
+            _escalate("REVIEW_REQUIRED")
+            findings.append(
+                {
+                    "code": "spc_negative_autocorrelation_warning",
+                    "status": "REVIEW_REQUIRED",
+                    "message": (
+                        f"Significant negative lag-1 autocorrelation (r1={diagnostics.lag1_autocorrelation_r1} < "
+                        f"-{diagnostics.autocorrelation_bartlett_bound}); alternating/over-controlled series violates i.i.d. assumption."
+                    ),
+                    "evidence_refs": [observations[0].row_id, observations[-1].row_id],
+                }
+            )
         if diagnostics.measurement_resolution_warning:
             _escalate("REVIEW_REQUIRED")
             findings.append(
@@ -862,6 +901,27 @@ def evaluate_spc_batch(
                     "evidence_refs": [observations[0].row_id, observations[-1].row_id],
                 }
             )
+
+    if msa_gate == "CRITICAL_BLOCK":
+        _escalate("CRITICAL_BLOCK")
+        findings.append(
+            {
+                "code": "spc_msa_gage_rr_blocked",
+                "status": "CRITICAL_BLOCK",
+                "message": "Coupled AIAG MSA Gage R&R study is CRITICAL_BLOCK; capability buyoff blocked.",
+                "evidence_refs": [observations[0].row_id, observations[-1].row_id],
+            }
+        )
+    elif msa_gate == "REVIEW_REQUIRED":
+        _escalate("REVIEW_REQUIRED")
+        findings.append(
+            {
+                "code": "spc_msa_gage_rr_marginal",
+                "status": "REVIEW_REQUIRED",
+                "message": "Coupled AIAG MSA Gage R&R study is REVIEW_REQUIRED; capability is provisional.",
+                "evidence_refs": [observations[0].row_id, observations[-1].row_id],
+            }
+        )
 
     # Apply formal Cpk and Ppk buyoff thresholds ONLY when capability is validated (not descriptive-only)
     if cap_class == "validated_capability":

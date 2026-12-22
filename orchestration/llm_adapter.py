@@ -38,6 +38,10 @@ SUPPORTED_ADVERSARIAL_MODES: Tuple[str, ...] = (
 class LLMProviderError(RuntimeError):
     """Fail-closed exception raised when an LLM provider fails or returns invalid data."""
 
+    def __init__(self, message: str, *, is_transient: Optional[bool] = None) -> None:
+        super().__init__(message)
+        self.is_transient = is_transient
+
 
 @dataclass(frozen=True)
 class ProviderConfig:

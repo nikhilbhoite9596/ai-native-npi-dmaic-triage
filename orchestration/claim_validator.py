@@ -1,9 +1,11 @@
-"""Structured Engineering Claim Validator with Deterministic Unit Normalization (Stage 3).
+"""Structured Engineering Claim Validator with Deterministic Unit Normalization (Stage 3 + 7B).
 
 Upgrades numerical verification beyond regex-only prose matching by validating
 typed `EngineeringClaim` objects directly against authoritative `action_register.v1`
-calculations with exact unit-conversion equivalence (e.g. 150 um == 0.15 mm) and
-operator verification (`==`, `approx`, `<`, `<=`, `>`, `>=`).
+calculations with:
+  - Exact dimensional unit-conversion equivalence (e.g., 150 um == 0.15 mm, 90 % == 0.9 ratio).
+  - Operator verification (`==`, `approx`, `<`, `<=`, `>`, `>=`).
+  - Approved calculation source & version registry enforcement (`APPROVED_MODEL_REGISTRY`).
 """
 
 from __future__ import annotations
@@ -14,11 +16,12 @@ from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from engineering.commissioning import EngineeringActionRegister
 
-CLAIM_VALIDATOR_VERSION = "claim_validator.v1.0.0"
+CLAIM_VALIDATOR_VERSION = "claim_validator.v1.1.0"
 
 VALID_COMPARISON_OPERATORS: Tuple[str, ...] = ("==", "approx", "<", "<=", ">", ">=")
 
 # (canonical_family, scale_to_base_unit)
+# NOTE: "%" is 0.01 of unitless "ratio" (so 90 % == 0.90 ratio, 0.90 ratio == 90 %)
 _UNIT_CONVERSION_TABLE: Dict[str, Tuple[str, float]] = {
     "m": ("length", 1000.0),
     "mm": ("length", 1.0),
@@ -31,11 +34,29 @@ _UNIT_CONVERSION_TABLE: Dict[str, Tuple[str, float]] = {
     "deg": ("angle", 1.0),
     "s": ("time", 1.0),
     "ms": ("time", 1e-3),
-    "%": ("ratio", 1.0),
+    "%": ("ratio", 0.01),
     "ratio": ("ratio", 1.0),
     "count": ("dimensionless", 1.0),
     "index": ("dimensionless", 1.0),
     "dimensionless": ("dimensionless", 1.0),
+}
+
+# Approved deterministic engineering models & versions allowed in EngineeringClaim provenance
+APPROVED_MODEL_REGISTRY: Dict[str, FrozenSet[str]] = {
+    "spc": frozenset({"spc.v1.0.0", "spc.v1.1.0", "spc.v1.2.0"}),
+    "engineering.spc": frozenset({"spc.v1.0.0", "spc.v1.1.0", "spc.v1.2.0"}),
+    "commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0"}),
+    "engineering.commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0"}),
+    "metrology": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0"}),
+    "engineering.metrology_uncertainty": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0"}),
+    "blanking": frozenset({"blanking.v1.0.0"}),
+    "engineering.blanking": frozenset({"blanking.v1.0.0"}),
+    "tandem": frozenset({"tandem.v1.0.0"}),
+    "engineering.tandem": frozenset({"tandem.v1.0.0"}),
+    "transfer": frozenset({"transfer.v1.0.0"}),
+    "engineering.transfer": frozenset({"transfer.v1.0.0"}),
+    "hot_stamping": frozenset({"hot_stamping.v1.0.0"}),
+    "engineering.hot_stamping": frozenset({"hot_stamping.v1.0.0"}),
 }
 
 
@@ -65,6 +86,8 @@ class ClaimValidationIssue:
 
 def convert_unit_value(value: float, from_unit: str, to_unit: str) -> float:
     """Converts `value` from `from_unit` to `to_unit` or raises ValueError on incompatible units."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"Value must be a finite number, got {value!r}.")
     if from_unit == to_unit:
         return float(value)
     if from_unit not in _UNIT_CONVERSION_TABLE or to_unit not in _UNIT_CONVERSION_TABLE:
@@ -74,6 +97,14 @@ def convert_unit_value(value: float, from_unit: str, to_unit: str) -> float:
     if fam_a != fam_b:
         raise ValueError(f"Incompatible unit families: '{from_unit}' ({fam_a}) vs '{to_unit}' ({fam_b}).")
     return float(value) * (scale_a / scale_b)
+
+
+def is_approved_model_provenance(calculation_source: str, calculation_version: str) -> bool:
+    """Checks whether `(calculation_source, calculation_version)` exists in `APPROVED_MODEL_REGISTRY`."""
+    src = (calculation_source or "").strip().lower()
+    ver = (calculation_version or "").strip()
+    allowed_versions = APPROVED_MODEL_REGISTRY.get(src)
+    return allowed_versions is not None and ver in allowed_versions
 
 
 def extract_authoritative_parameters(register: EngineeringActionRegister) -> Dict[str, Tuple[float, str]]:
@@ -86,21 +117,23 @@ def extract_authoritative_parameters(register: EngineeringActionRegister) -> Dic
     cap = spc.get("capability_summary") or {}
     diag = spc.get("distributional_diagnostics") or {}
 
-    # Determine physical unit from spec_reference or fallback
-    phys_unit = "dimensionless"
+    phys_unit = spc.get("unit") or "dimensionless"
     nelson_list = spc.get("nelson_violations") or []
     mr_list = spc.get("moving_range_violations") or []
     params["nelson_violation_count"] = (float(len(nelson_list)), "count")
     params["mr_violation_count"] = (float(len(mr_list)), "count")
 
-    # Recover physical unit from register if present on observations/spec_reference
+    spec_limits = spc.get("spec_limits") or {}
+    for k in ("usl", "lsl", "target"):
+        if spec_limits.get(k) is not None:
+            params[k] = (float(spec_limits[k]), phys_unit)
+
     if nelson_list and isinstance(nelson_list[0], dict):
         spec_ref = nelson_list[0].get("spec_reference") or {}
         for k in ("usl", "lsl", "target"):
-            if spec_ref.get(k) is not None:
+            if k not in params and spec_ref.get(k) is not None:
                 params[k] = (float(spec_ref[k]), phys_unit)
 
-    # Index control chart & capability metrics
     for key, src_key, unit_kind in (
         ("sample_size", "n_observations", "count"),
         ("x_bar", "center_line_x_bar", phys_unit),
@@ -124,7 +157,8 @@ def extract_authoritative_parameters(register: EngineeringActionRegister) -> Dic
     for key in ("skewness_g1", "excess_kurtosis_g2", "jarque_bera_p_value", "lag1_autocorrelation_r1", "zero_mr_fraction"):
         val = diag.get(key)
         if val is not None and not isinstance(val, bool):
-            params[key] = (float(val), "dimensionless")
+            unit_kind = "ratio" if key == "zero_mr_fraction" else "dimensionless"
+            params[key] = (float(val), unit_kind)
 
     return params
 
@@ -140,7 +174,6 @@ def validate_engineering_claims(
     """Deterministically validates structured EngineeringClaim objects against action_register.v1."""
     auth_params = extract_authoritative_parameters(register)
 
-    # Bind explicit physical unit and spec limits when available
     if physical_unit:
         for k in ("x_bar", "mr_bar", "sigma_within", "sigma_overall", "ucl_i", "lcl_i", "ucl_mr", "lcl_mr"):
             if k in auth_params:
@@ -174,6 +207,19 @@ def validate_engineering_claims(
                 )
             )
             continue
+
+        if not is_approved_model_provenance(claim.calculation_source, claim.calculation_version):
+            issues.append(
+                ClaimValidationIssue(
+                    claim.claim_id,
+                    "critic_unapproved_calculation_source",
+                    (
+                        f"Calculation provenance '{claim.calculation_source}@{claim.calculation_version}' "
+                        "is not registered in APPROVED_MODEL_REGISTRY."
+                    ),
+                    f"{claim.calculation_source}@{claim.calculation_version}",
+                )
+            )
 
         if not claim.evidence_refs:
             issues.append(
