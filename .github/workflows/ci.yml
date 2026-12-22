@@ -16,7 +16,7 @@ jobs:
           python-version: '3.11'
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Run Complete Python + V5.7 Quality Closure & Parity Test Suite
         run: python3 -m unittest discover -s tests -v
       - name: Verify 10/10 Frozen Contracts & Generate Release Assurance Metadata
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install Playwright Chromium & axe-core
         run: |
           npm init -y
@@ -56,3 +56,10 @@ jobs:
           npx playwright install chromium
       - name: Run 5-Viewport Responsive, Keyboard, Reduced-Motion & axe-core WCAG 2.1 AA Suite
         run: node tests/browser_a11y_responsive_check.mjs
+      - name: Upload Browser Accessibility & Responsive Diagnostic Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-a11y-responsive-report
+          path: artifacts/browser_a11y_report.json
+          if-no-files-found: ignore
