@@ -27,7 +27,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from engineering.spc import SPCBatchResult, SPCPolicyProfile, SpecLimits, default_spc_policy, evaluate_spc_batch
 
 ACTION_REGISTER_SCHEMA_VERSION = "action_register.v1"
-COMMISSIONING_MODULE_VERSION = "commissioning.v1.2.1"
+COMMISSIONING_MODULE_VERSION = "commissioning.v1.3.0"
 
 VALID_GATE_STATES: Tuple[str, ...] = ("PASS", "REVIEW_REQUIRED", "CRITICAL_BLOCK")
 AUTHORIZED_SIGNOFF_ROLES: Tuple[str, ...] = (
@@ -269,6 +269,7 @@ def evaluate_commissioning_packet(
 ) -> EngineeringActionRegister:
     """Evaluates a CommissioningPacket deterministically with fail-closed evidence validation."""
     eval_dt = _parse_utc(packet.evaluated_at, "packet.evaluated_at")
+    active_policy = packet.policy if packet.policy is not None else SPCPolicyProfile()
     gate_status = "PASS"
     actions: List[ActionRegisterItem] = []
 
@@ -369,9 +370,17 @@ def evaluate_commissioning_packet(
     spc_summary_dict: Optional[Dict[str, Any]] = None
     if packet.batch_csv is not None and str(packet.batch_csv).strip():
         try:
-            spc_result = evaluate_spc_batch(packet.batch_csv, packet.spec, policy=packet.policy)
+            spc_result = evaluate_spc_batch(packet.batch_csv, packet.spec, policy=active_policy)
             spc_summary_dict = {
                 "module_version": spc_result.module_version,
+                "policy_profile_id": spc_result.policy_profile_id,
+                "policy_flags": {
+                    "evaluate_mr_chart": active_policy.evaluate_mr_chart,
+                    "enforce_distributional_checks": active_policy.enforce_distributional_checks,
+                    "flag_negative_autocorrelation": active_policy.flag_negative_autocorrelation,
+                    "require_monotonic_timestamps": active_policy.require_monotonic_timestamps,
+                    "enabled_nelson_rules": list(active_policy.enabled_nelson_rules),
+                },
                 "parameter_name": spc_result.parameter_name,
                 "unit": spc_result.unit,
                 "spec_limits": {"lsl": packet.spec.lsl, "usl": packet.spec.usl, "target": packet.spec.target},
@@ -529,7 +538,10 @@ def evaluate_commissioning_packet(
             artifact_states[art.artifact_id] = "FAILED_VERIFICATION"
         else:
             if state == "SCOPE_VERIFIED" and gate_status == "PASS":
-                state = "ENGINEERING_VALIDATED"
+                if independently_authenticated:
+                    state = "ENGINEERING_VALIDATED"
+                else:
+                    state = "ENGINEERING_VALIDATED_UNAUTHENTICATED_SOURCE"
             artifact_states[art.artifact_id] = state
             verified_ids.append(art.artifact_id)
 
@@ -541,7 +553,7 @@ def evaluate_commissioning_packet(
             "line_id": packet.line_id,
             "part_number": packet.part_number,
             "evaluated_at": packet.evaluated_at,
-            "policy_profile_id": packet.policy.policy_profile_id,
+            "policy_profile_id": active_policy.policy_profile_id,
             "gate_status": gate_status,
             "spc_digest": spc_result.input_digest_sha256 if spc_result else None,
             "actions": [asdict(a) for a in actions],
@@ -557,7 +569,7 @@ def evaluate_commissioning_packet(
         line_id=packet.line_id,
         part_number=packet.part_number,
         created_at=packet.evaluated_at,
-        policy_profile_id=packet.policy.policy_profile_id,
+        policy_profile_id=active_policy.policy_profile_id,
         gate_status=gate_status,
         audit_digest_sha256=audit_digest,
         spc_summary=spc_summary_dict,

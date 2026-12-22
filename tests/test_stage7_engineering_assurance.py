@@ -349,8 +349,10 @@ class TestStage7WorkstreamD_E_Commissioning(unittest.TestCase):
     def test_09_universal_raw_content_sha256_detects_tampered_spec_and_cal(self):
         clean_reg = evaluate_commissioning_packet(_make_authenticated_packet())
         self.assertEqual(clean_reg.gate_status, "PASS")
-        self.assertEqual(clean_reg.artifact_verification_states["SPEC-BL-007"], "ENGINEERING_VALIDATED")
-        self.assertEqual(clean_reg.artifact_verification_states["CAL-GAUGE-042"], "ENGINEERING_VALIDATED")
+        self.assertEqual(clean_reg.artifact_verification_states["SPEC-BL-007"], "ENGINEERING_VALIDATED_UNAUTHENTICATED_SOURCE")
+        self.assertEqual(clean_reg.artifact_verification_states["CAL-GAUGE-042"], "ENGINEERING_VALIDATED_UNAUTHENTICATED_SOURCE")
+        auth_reg = evaluate_commissioning_packet(_make_authenticated_packet(), source_verifier=lambda _a: True)
+        self.assertEqual(auth_reg.artifact_verification_states["SPEC-BL-007"], "ENGINEERING_VALIDATED")
         self.assertIn("SPEC-BL-007", clean_reg.verified_artifact_ids)
         self.assertIn("CAL-GAUGE-042", clean_reg.verified_artifact_ids)
 

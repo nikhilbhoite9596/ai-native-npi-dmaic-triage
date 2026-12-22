@@ -14,9 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Full Engineering, SPC, Metrology, Audit Ledger, Multi-Agent & Portability Test Suite (198 Tests)
+      - name: Run Full Engineering, SPC, Metrology, Audit Ledger, Investigation, Multi-Agent & Portability Test Suite (205 Tests)
         run: python3 -m unittest discover -s tests -v
-      - name: Run All Standalone, Agent, Commissioning, Evidence Graph, Metrology & Multi-Domain E2E Examples
+      - name: Run All Standalone, Agent, Commissioning, Evidence Graph, Metrology, Investigation & Multi-Domain E2E Examples
         run: |
           python3 examples/blanking_example.py
           python3 examples/blanking_agent_e2e.py
@@ -31,6 +31,7 @@ jobs:
           python3 examples/phase_c_domain_portability_e2e.py
           python3 examples/stage2_stage3_evidence_claims_e2e.py
           python3 examples/principal_audit_e2e.py
+          python3 examples/stage8_investigation_e2e.py
       - name: Run Full-Plant Multi-Agent Triage Across All 5 Line Scenarios
         run: python3 dmaic_agentic_triage.py --scenario all
       - name: Verify All 23 Plant Roles Registered

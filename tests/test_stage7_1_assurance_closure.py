@@ -391,9 +391,10 @@ class TestStage71F_AIAGReferenceBenchmarks(unittest.TestCase):
         n_trials = len(measurements[ops[0]][0])
 
         # Hand-derived AIAG MSA 4th Ed. Average-and-Range equations using authoritative d2 constants
-        k1 = 1.0 / d2_constant(n_trials)
-        k2 = 1.0 / d2_constant(n_ops)
-        k3 = 1.0 / d2_constant(n_parts)
+        # Hardcoded published AIAG MSA 4th Ed. Table C constants (NOT imported from module under test!)
+        k1 = {2: 1.0 / 1.128, 3: 1.0 / 1.693}[n_trials]
+        k2 = {2: 1.0 / 1.41421, 3: 1.0 / 1.91155}[n_ops]
+        k3 = {5: 1.0 / 2.48124, 10: 1.0 / 3.17905, 15: 1.0 / 3.55327}[n_parts]
 
         r_bar_bar = sum(
             max(measurements[op][p]) - min(measurements[op][p])

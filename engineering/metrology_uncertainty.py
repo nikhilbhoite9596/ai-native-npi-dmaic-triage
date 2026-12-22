@@ -17,7 +17,7 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.2.0"
+METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.3.0"
 
 # Authoritative ASTM E2587 / AIAG MSA / Tippett d2 constants for k = 2..25
 AUTHORITATIVE_D2_TABLE: Dict[int, float] = {
@@ -62,6 +62,48 @@ def d2_constant(k: int) -> float:
             f"{MIN_SUPPORTED_SUBGROUP} <= k <= {MAX_SUPPORTED_SUBGROUP}; silent extrapolation is prohibited."
         )
     return AUTHORITATIVE_D2_TABLE[k]
+
+
+# Authoritative AIAG MSA 4th Edition Table C (Duncan) d2* constants for g=1 single range (m=2..25)
+# Used for Appraiser Variation (K2 = 1/d2*(1, n_ops)) and Part Variation (K3 = 1/d2*(1, n_parts)).
+AUTHORITATIVE_D2_STAR_G1_TABLE: Dict[int, float] = {
+    2: 1.41421,
+    3: 1.91155,
+    4: 2.23887,
+    5: 2.48124,
+    6: 2.67253,
+    7: 2.82981,
+    8: 2.96288,
+    9: 3.07794,
+    10: 3.17905,
+    11: 3.26909,
+    12: 3.35016,
+    13: 3.42378,
+    14: 3.49116,
+    15: 3.55327,
+    16: 3.61085,
+    17: 3.66451,
+    18: 3.71474,
+    19: 3.76194,
+    20: 3.80646,
+    21: 3.84857,
+    22: 3.88852,
+    23: 3.92652,
+    24: 3.96276,
+    25: 3.99776,
+}
+
+
+def d2_star_g1_constant(k: int) -> float:
+    """Returns AIAG MSA 4th Ed. Table C d2* constant for g=1 subgroup (k in 2..25); fails closed otherwise."""
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise ValueError(f"Subgroup size k must be an integer, got {k!r}.")
+    if k not in AUTHORITATIVE_D2_STAR_G1_TABLE:
+        raise ValueError(
+            f"Unsupported subgroup size k={k}. Authoritative AIAG d2* (g=1) table supports "
+            f"{MIN_SUPPORTED_SUBGROUP} <= k <= {MAX_SUPPORTED_SUBGROUP}; silent extrapolation is prohibited."
+        )
+    return AUTHORITATIVE_D2_STAR_G1_TABLE[k]
 
 
 def _check_finite(val: Any, label: str) -> float:
@@ -210,8 +252,8 @@ def evaluate_gage_rr(
 
     # Validate authoritative d2 bounds up front (fail closed if > 25)
     d2_trials = d2_constant(n_trials)
-    d2_ops = d2_constant(n_ops)
-    d2_parts = d2_constant(n_parts)
+    d2_ops = d2_star_g1_constant(n_ops)
+    d2_parts = d2_star_g1_constant(n_parts)
 
     # Validate balanced design & finite measurements
     cleaned: Dict[str, List[List[float]]] = {}
@@ -409,8 +451,43 @@ class CapabilityConfidenceReport:
     note: str
     advisory_only: bool = True
 
+    @property
+    def cp_lcl(self) -> Optional[float]:
+        return self.cp_lcl_95
+
+    @property
+    def cp_ucl(self) -> Optional[float]:
+        return self.cp_ucl_95
+
+    @property
+    def cpk_lcl(self) -> float:
+        return self.cpk_lcl_95
+
+    @property
+    def cpk_ucl(self) -> float:
+        return self.cpk_ucl_95
+
+    @property
+    def ppk_lcl(self) -> Optional[float]:
+        return self.ppk_lcl_95
+
+    @property
+    def ppk_ucl(self) -> Optional[float]:
+        return self.ppk_ucl_95
+
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        d = asdict(self)
+        d.update(
+            {
+                "cp_lcl": self.cp_lcl_95,
+                "cp_ucl": self.cp_ucl_95,
+                "cpk_lcl": self.cpk_lcl_95,
+                "cpk_ucl": self.cpk_ucl_95,
+                "ppk_lcl": self.ppk_lcl_95,
+                "ppk_ucl": self.ppk_ucl_95,
+            }
+        )
+        return d
 
 
 def compute_capability_confidence_intervals(

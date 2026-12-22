@@ -45,10 +45,10 @@ _UNIT_CONVERSION_TABLE: Dict[str, Tuple[str, float]] = {
 APPROVED_MODEL_REGISTRY: Dict[str, FrozenSet[str]] = {
     "spc": frozenset({"spc.v1.0.0", "spc.v1.1.0", "spc.v1.2.0"}),
     "engineering.spc": frozenset({"spc.v1.0.0", "spc.v1.1.0", "spc.v1.2.0"}),
-    "commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0", "commissioning.v1.2.1"}),
-    "engineering.commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0", "commissioning.v1.2.1"}),
-    "metrology": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0", "metrology_uncertainty.v1.2.0"}),
-    "engineering.metrology_uncertainty": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0", "metrology_uncertainty.v1.2.0"}),
+    "commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0", "commissioning.v1.2.1", "commissioning.v1.3.0"}),
+    "engineering.commissioning": frozenset({"commissioning.v1.0.0", "commissioning.v1.1.0", "commissioning.v1.2.0", "commissioning.v1.2.1", "commissioning.v1.3.0"}),
+    "metrology": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0", "metrology_uncertainty.v1.2.0", "metrology_uncertainty.v1.3.0"}),
+    "engineering.metrology_uncertainty": frozenset({"metrology_uncertainty.v1.0.0", "metrology_uncertainty.v1.1.0", "metrology_uncertainty.v1.2.0", "metrology_uncertainty.v1.3.0"}),
     "blanking": frozenset({"blanking.v1.0.0"}),
     "engineering.blanking": frozenset({"blanking.v1.0.0"}),
     "tandem": frozenset({"tandem.v1.0.0"}),
@@ -57,6 +57,8 @@ APPROVED_MODEL_REGISTRY: Dict[str, FrozenSet[str]] = {
     "engineering.transfer": frozenset({"transfer.v1.0.0"}),
     "hot_stamping": frozenset({"hot_stamping.v1.0.0"}),
     "engineering.hot_stamping": frozenset({"hot_stamping.v1.0.0"}),
+    "investigation": frozenset({"investigation.v1.0.0"}),
+    "engineering.investigation": frozenset({"investigation.v1.0.0"}),
 }
 
 
