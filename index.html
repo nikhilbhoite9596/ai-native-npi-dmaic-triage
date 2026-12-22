@@ -101,26 +101,50 @@
     .attack-card { transition: all 0.16s ease; }
     .attack-card:hover { transform: translateY(-2px); border-color: rgba(244, 63, 94, 0.55); }
     .attack-card.active { border-color: #fb7185; background: rgba(244, 63, 94, 0.10); }
+    body.mode-pro .guided-only { display: none !important; }
+    body.mode-guided .pro-only { display: none !important; }
+    .mode-pill { transition: all 0.16s ease; }
+    .mode-pill.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 10px rgba(2,132,199,0.45); }
+    .tour-step { transition: all 0.16s ease; }
+    .tour-step.active { border-color: #38bdf8; background: rgba(14,165,233,0.16); color: #f0f9ff; }
+    .nb-watermark-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      user-select: none;
+      z-index: 35;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='220'%3E%3Cg transform='rotate(-24 180 110)'%3E%3Ctext x='180' y='98' text-anchor='middle' fill='%2338bdf8' fill-opacity='0.075' font-family='Inter,sans-serif' font-weight='800' font-size='15' letter-spacing='2.5'%3E%C2%A9 NIKHIL BHOITE%3C/text%3E%3Ctext x='180' y='118' text-anchor='middle' fill='%23e2e8f0' fill-opacity='0.055' font-family='JetBrains Mono,monospace' font-weight='600' font-size='10' letter-spacing='1.5'%3ESTAMPING EXPERT %C2%B7 github.com/nikhilbhoite9596%3C/text%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-sky-500/30">
+<body class="mode-guided min-h-screen antialiased selection:bg-sky-500/30">
+  <!-- Persistent Full-Viewport Attribution Watermark -->
+  <div class="nb-watermark-overlay" aria-hidden="true"></div>
   <!-- Top Telemetry Ribbon -->
   <div class="border-b border-slate-800/80 bg-slate-950/95 sticky top-0 z-40 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-2 font-extrabold tracking-wider text-white">
           <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
-          STAMPING EXPERT <span class="text-sky-400 mono font-semibold">V5.1</span>
+          STAMPING EXPERT <span class="text-sky-400 mono font-semibold">V5.4</span> <span class="text-[11px] font-medium text-slate-400 normal-case tracking-normal">by <strong class="text-sky-300">Nikhil Bhoite</strong></span>
         </span>
         <span class="hidden sm:inline text-slate-600">|</span>
         <span class="hidden sm:inline text-slate-400">4 Physics Engines · Stage 8 Investigation · AIAG MSA Table C · 205 Verified Tests</span>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mono text-[11px]">ADVISORY ONLY</span>
-        <span class="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-300 border border-rose-500/35 mono text-[11px]">PLC/BMS AIRGAP</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-lg bg-slate-900 border border-slate-700/80 p-0.5" role="group" aria-label="Experience Mode">
+          <button id="btn-mode-guided" class="mode-pill active px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-300">Guided</button>
+          <button id="btn-mode-pro" class="mode-pill px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-300">Pro</button>
+        </div>
+        <button id="btn-open-help" class="px-2.5 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-semibold transition flex items-center gap-1">
+          <i data-lucide="help-circle" class="w-3 h-3"></i> Guide
+        </button>
+        <span class="hidden md:inline px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mono text-[11px]">ADVISORY ONLY</span>
+        <span class="hidden md:inline px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-300 border border-rose-500/35 mono text-[11px]">PLC AIRGAP</span>
         <a href="https://github.com/nikhilbhoite9596/ai-native-npi-dmaic-triage" target="_blank" rel="noopener"
            class="px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition">
-          GitHub Repo
+          GitHub
         </a>
       </div>
     </div>
@@ -160,7 +184,67 @@
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-500/50 text-xs text-sky-200 shadow-2xl"></div>
 
+  <!-- In-Page Quick Guide & Glossary Modal -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-sky-500/30 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white">How Stamping Expert Works — Plain-English Guide &amp; Pro Shortcuts</h2>
+          <p class="text-xs text-slate-400">Built for both first-time visitors (Guided Mode) and plant/staff engineers (Pro Mode).</p>
+        </div>
+        <button id="btn-close-help" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">Close</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="glass-inset rounded-xl p-3 space-y-1"><div class="font-bold text-sky-300">Burr &amp; Die Clearance</div><div class="text-slate-300">The tiny gap between punch and die when cutting car-body steel. Too wide leaves a sharp metal burr; too tight breaks the tool.</div></div>
+        <div class="glass-inset rounded-xl p-3 space-y-1"><div class="font-bold text-emerald-300">Gage R&amp;R (AIAG MSA)</div><div class="text-slate-300">Checks if your measuring gauge is trustworthy. If gauge noise &gt;30%, you fix the gauge before tearing down a million-dollar die.</div></div>
+        <div class="glass-inset rounded-xl p-3 space-y-1"><div class="font-bold text-amber-300">Epistemic Firewall (Stage 8)</div><div class="text-slate-300">Hard boundary keeping verified facts separate from AI guesses so unverified hypotheses never look like proven root causes.</div></div>
+        <div class="glass-inset rounded-xl p-3 space-y-1"><div class="font-bold text-rose-300">PLC/BMS Airgap</div><div class="text-slate-300">The AI is strictly advisory. Any attempt to write directly to factory press controls or downgrade a safety block is rejected automatically.</div></div>
+      </div>
+      <div class="glass-inset rounded-xl p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-white">Pro Keyboard Shortcuts:</span>
+        <span class="mono text-slate-300"><kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">1-5</kbd> Views · <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">Space</kbd> Pause · <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-rose-300">F</kbd> Fault · <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">N</kbd> Normal · <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">G</kbd> Guided/Pro</span>
+      </div>
+    </div>
+  </div>
+
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- GUIDED MODE: 60-Second Interactive Walkthrough -->
+    <div class="guided-only glass rounded-2xl p-3.5 border-sky-500/30 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-bold">NEW HERE?</span>
+          <span id="guided-story-text" class="text-slate-200 font-medium">Take the 4-click tour: watch a live press block a bad part, catch a lying AI, and trace real factory evidence.</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-tour-next" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition whitespace-nowrap">Next Step &rarr;</button>
+          <button id="btn-switch-pro-inline" class="text-[11px] text-slate-400 hover:text-slate-200 underline whitespace-nowrap">I'm a Pro (Hide Guide)</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <button data-tour="0" class="tour-step active glass-inset rounded-xl px-3 py-2 text-left text-xs">
+          <div class="text-[10px] mono text-sky-300 font-bold">STEP 1 · SIMULATE</div>
+          <div class="font-semibold text-white">Break a Press &amp; See Safety Block</div>
+        </button>
+        <button data-tour="1" class="tour-step glass-inset rounded-xl px-3 py-2 text-left text-xs">
+          <div class="text-[10px] mono text-amber-300 font-bold">STEP 2 · INVESTIGATE</div>
+          <div class="font-semibold text-white">Separate Fact vs. AI Guess</div>
+        </button>
+        <button data-tour="2" class="tour-step glass-inset rounded-xl px-3 py-2 text-left text-xs">
+          <div class="text-[10px] mono text-rose-300 font-bold">STEP 3 · RED-TEAM</div>
+          <div class="font-semibold text-white">Catch a Hallucinating AI Live</div>
+        </button>
+        <button data-tour="3" class="tour-step glass-inset rounded-xl px-3 py-2 text-left text-xs">
+          <div class="text-[10px] mono text-emerald-300 font-bold">STEP 4 · PORTABILITY</div>
+          <div class="font-semibold text-white">Same Core: Data Centers &amp; EVs</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- PRO MODE: Compact Keyboard Telemetry Strip -->
+    <div class="pro-only glass-inset rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+      <span class="mono text-sky-300 font-semibold">PRO TELEMETRY MODE · ZERO GUIDED CLUTTER</span>
+      <span class="mono">Shortcuts: <strong class="text-slate-200">1-5</strong> Views · <strong class="text-slate-200">Space</strong> Pause · <strong class="text-rose-300">F</strong> Fault · <strong class="text-emerald-300">N</strong> Normal · <strong class="text-amber-300">G</strong> Guided Mode</span>
+    </div>
 
     <!-- ==================== VIEW 1: LIVE PRESS SIMULATOR ==================== -->
     <section id="view-simulator" class="space-y-5">
@@ -171,7 +255,7 @@
             <i data-lucide="scissors" class="w-3.5 h-3.5 text-sky-400"></i> Blanking
           </button>
           <button data-engine="tandem" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap">
-            <i data-lucide="grid-2x2" class="w-3.5 h-3.5 text-indigo-400"></i> Tandem 4-Corner
+            <i data-lucide="grid-2x2" class="w-3.5 h-3.5 text-indigo-400"></i> Tandem 5-Op
           </button>
           <button data-engine="transfer" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="repeat" class="w-3.5 h-3.5 text-emerald-400"></i> Transfer 3D
@@ -439,6 +523,13 @@
 
   </main>
 
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <div class="font-medium text-slate-300">&copy; 2026 <strong class="text-sky-300">Nikhil Bhoite</strong> · Stamping Expert V5.4 · Original Industrial Physics &amp; AI Governance Architecture</div>
+      <div class="mono text-[11px] text-slate-500">github.com/nikhilbhoite9596/ai-native-npi-dmaic-triage · Advisory Only</div>
+    </div>
+  </footer>
+
   <script>
     // =========================================================================
     // STATE & UTILITIES
@@ -451,7 +542,7 @@
       animFrame: null,
       params: {
         blanking: { thickness: 1.40, uts: 980, clearancePct: 12.0, burrMm: 0.045, pressCapKn: 8000, perimeterMm: 1850 },
-        tandem: { p1Load: 76, p2Load: 68, p3Load: 72, p4Load: 64, cornerSkewPct: 8, transferMarginDeg: 14 },
+        tandem: { p1Load: 78, p2Load: 68, p3Load: 72, p4Load: 66, p5Load: 62, cornerSkewPct: 8, transferMarginDeg: 14 },
         transfer: { bedLoadPct: 78, eccentricMomentPct: 62, crankMarginDeg: 11, pitchErrorMm: 0.18 },
         hot_stamping: { furnaceTempC: 930, transferSec: 7.2, quenchRateCs: 42, hrc: 49, laserHazMm: 0.24 }
       },
@@ -539,7 +630,7 @@
       }
 
       if (eng === 'tandem') {
-        const peakLoad = Math.max(p.p1Load, p.p2Load, p.p3Load, p.p4Load);
+        const peakLoad = Math.max(p.p1Load, p.p2Load, p.p3Load, p.p4Load, p.p5Load);
         if (peakLoad > 100) addFinding('CRITICAL_BLOCK', 'station_overload', `Peak tandem station load ${peakLoad}% exceeds 100% rated capacity.`);
         else if (peakLoad > 85) addFinding('REVIEW_REQUIRED', 'station_high_load', `Peak station load ${peakLoad}% exceeds 85% nominal envelope.`);
         if (p.cornerSkewPct > 20) addFinding('CRITICAL_BLOCK', 'eccentric_gib_overload', `4-corner load skew ${p.cornerSkewPct}% exceeds 20% slide-gib limit.`);
@@ -549,19 +640,19 @@
 
         return {
           status,
-          title: 'Tandem Press Line — 4-Corner Load & Transfer Sync',
-          sub: 'Deterministic model tandem.v1.0.0 · Multi-press eccentricity, cushion balance & robot clearance',
+          title: 'Tandem Press Line — 5 Operations (OP10–OP50) & Transfer Sync',
+          sub: 'Deterministic model tandem.v1.0.0 · 5-press tandem eccentricity, cushion balance & inter-press robot clearance',
           kpis: [
             { label: 'Peak Load', val: `${peakLoad}%`, tone: peakLoad > 100 ? 'text-rose-400' : peakLoad > 85 ? 'text-amber-300' : 'text-emerald-300' },
             { label: 'Corner Skew', val: `${p.cornerSkewPct}%`, tone: p.cornerSkewPct > 20 ? 'text-rose-400' : p.cornerSkewPct > 12 ? 'text-amber-300' : 'text-emerald-300' },
             { label: 'Transfer Margin', val: `${p.transferMarginDeg}°`, tone: p.transferMarginDeg < 0 ? 'text-rose-400' : p.transferMarginDeg < 8 ? 'text-amber-300' : 'text-sky-300' },
-            { label: 'Active Presses', val: '4 Stations', tone: 'text-slate-200' }
+            { label: 'Tandem Ops', val: '5 (OP10–OP50)', tone: 'text-slate-200' }
           ],
           bars: [
             { label: 'Peak Station Load', val: peakLoad },
             { label: 'Corner Skew % Limit', val: (p.cornerSkewPct / 20) * 100 },
             { label: 'Transfer Risk %', val: Math.max(0, ((15 - p.transferMarginDeg) / 15) * 100) },
-            { label: 'Line Balance Spread', val: Math.min(120, (Math.max(p.p1Load,p.p2Load,p.p3Load,p.p4Load) - Math.min(p.p1Load,p.p2Load,p.p3Load,p.p4Load)) * 3) }
+            { label: 'Line Balance Spread', val: Math.min(120, (Math.max(p.p1Load,p.p2Load,p.p3Load,p.p4Load,p.p5Load) - Math.min(p.p1Load,p.p2Load,p.p3Load,p.p4Load,p.p5Load)) * 3) }
           ],
           findings
         };
@@ -627,15 +718,18 @@
     // =========================================================================
     const SLIDER_SPECS = {
       blanking: [
-        { key: 'clearancePct', label: 'Die Clearance (% of t / side)', min: 4, max: 22, step: 0.5, unit: '%' },
-        { key: 'burrMm', label: 'Measured Burr Height (mm)', min: 0.01, max: 0.12, step: 0.002, unit: 'mm' },
-        { key: 'uts', label: 'Material UTS (MPa)', min: 350, max: 1400, step: 10, unit: 'MPa' },
-        { key: 'thickness', label: 'Sheet Thickness (mm)', min: 0.8, max: 3.2, step: 0.1, unit: 'mm' },
-        { key: 'pressCapKn', label: 'Press Rated Capacity (kN)', min: 2500, max: 12000, step: 250, unit: 'kN' }
+        { key: 'clearancePct', label: 'Die Clearance (% of t / side)', hint: 'Gap between punch & die — too wide causes sharp metal burrs.', min: 4, max: 22, step: 0.5, unit: '%' },
+        { key: 'burrMm', label: 'Measured Burr Height (mm)', hint: 'Sharp edge left after cutting — above 5% of thickness triggers a hard stop.', min: 0.01, max: 0.12, step: 0.002, unit: 'mm' },
+        { key: 'uts', label: 'Material UTS (MPa)', hint: 'Steel strength (980 MPa = ultra-strong crash steel DP980).', min: 350, max: 1400, step: 10, unit: 'MPa' },
+        { key: 'thickness', label: 'Sheet Thickness (mm)', hint: 'Gauge thickness of the incoming steel coil.', min: 0.8, max: 3.2, step: 0.1, unit: 'mm' },
+        { key: 'pressCapKn', label: 'Press Rated Capacity (kN)', hint: 'Maximum safe force the stamping press can handle.', min: 2500, max: 12000, step: 250, unit: 'kN' }
       ],
       tandem: [
-        { key: 'p1Load', label: 'Press 1 Draw Load (%)', min: 30, max: 115, step: 1, unit: '%' },
-        { key: 'p2Load', label: 'Press 2 Trim Load (%)', min: 30, max: 115, step: 1, unit: '%' },
+        { key: 'p1Load', label: 'OP10 Draw Press Load (%)', min: 30, max: 115, step: 1, unit: '%' },
+        { key: 'p2Load', label: 'OP20 Trim/Pierce Load (%)', min: 30, max: 115, step: 1, unit: '%' },
+        { key: 'p3Load', label: 'OP30 Flange/Restrike Load (%)', min: 30, max: 115, step: 1, unit: '%' },
+        { key: 'p4Load', label: 'OP40 Cam Pierce Load (%)', min: 30, max: 115, step: 1, unit: '%' },
+        { key: 'p5Load', label: 'OP50 Final Calibration Load (%)', min: 30, max: 115, step: 1, unit: '%' },
         { key: 'cornerSkewPct', label: '4-Corner Eccentric Skew (%)', min: 2, max: 30, step: 1, unit: '%' },
         { key: 'transferMarginDeg', label: 'Inter-Press Robot Margin (°)', min: -6, max: 24, step: 1, unit: '°' }
       ],
@@ -665,6 +759,7 @@
             <span id="readout-${s.key}" class="mono font-semibold text-sky-300 tabular">${Number(p[s.key]).toFixed(s.step < 0.05 ? 3 : s.step < 1 ? 1 : 0)} ${s.unit}</span>
           </div>
           <input type="range" data-param="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${p[s.key]}" />
+          ${s.hint ? `<div class="guided-only text-[11px] text-slate-400 mt-1">${s.hint}</div>` : ''}
         </div>
       `).join('');
 
@@ -746,7 +841,7 @@
       // Legend
       const legends = {
         blanking: '<span>Steel Strip (DP980/Mild)</span><span>Animated Upper Punch &amp; Die Gap</span><span class="text-rose-300">Live Burr Formation Indicator</span>',
-        tandem: '<span>4-Station Tandem Line</span><span>Live Corner Load Tilt &amp; Cushion</span><span class="text-sky-300">Inter-Press Robot Clearance</span>',
+        tandem: '<span>5-Operation Tandem Line (OP10–OP50)</span><span>Live Corner Load Tilt &amp; Cushion</span><span class="text-sky-300">Inter-Press Robot Clearance</span>',
         transfer: '<span>3D Servo Transfer Bar</span><span>Live Die Progression &amp; Moment</span><span class="text-amber-300">Crank-Angle Collision Envelope</span>',
         hot_stamping: '<span>22MnB5 Blank Thermal Map</span><span>930°C Austenite → Martensite Quench</span><span class="text-sky-300">3D Laser Trim HAZ Zone</span>'
       };
@@ -854,14 +949,15 @@
         ctx.fillText(`UTS: ${p.uts} MPa | t = ${p.thickness.toFixed(1)} mm`, W - 210, 26);
       } else if (state.engine === 'tandem') {
         const p = state.params.tandem;
-        const loads = [p.p1Load, p.p2Load, p.p3Load, p.p4Load];
-        const colW = (W - 60) / 4;
+        const loads = [p.p1Load, p.p2Load, p.p3Load, p.p4Load, p.p5Load];
+        const opLabels = ['OP10', 'OP20', 'OP30', 'OP40', 'OP50'];
+        const colW = (W - 44) / 5;
         loads.forEach((ld, i) => {
-          const x = 30 + i * colW + 10;
-          const bw = colW - 20;
-          const phase = (strokeNorm + i * 0.25) % 1;
+          const x = 22 + i * colW + 6;
+          const bw = colW - 12;
+          const phase = (strokeNorm + i * 0.2) % 1;
           const slideY = 42 + phase * 62;
-          const tilt = (p.cornerSkewPct / 30) * 14 * (i === 0 ? 1 : 0.4);
+          const tilt = (p.cornerSkewPct / 30) * 14 * (i === 0 ? 1 : 0.35);
           const col = ld > 100 ? '#f43f5e' : ld > 85 ? '#f59e0b' : '#38bdf8';
 
           // Press frame
@@ -871,20 +967,20 @@
           // Animated slide with eccentric tilt
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.moveTo(x + 6, slideY);
-          ctx.lineTo(x + bw - 6, slideY + tilt);
-          ctx.lineTo(x + bw - 6, slideY + 26 + tilt);
-          ctx.lineTo(x + 6, slideY + 26);
+          ctx.moveTo(x + 5, slideY);
+          ctx.lineTo(x + bw - 5, slideY + tilt);
+          ctx.lineTo(x + bw - 5, slideY + 24 + tilt);
+          ctx.lineTo(x + 5, slideY + 24);
           ctx.closePath();
           ctx.fill();
 
           // Bolster
           ctx.fillStyle = '#1e293b';
-          ctx.fillRect(x + 6, H - 54, bw - 12, 16);
+          ctx.fillRect(x + 5, H - 54, bw - 10, 16);
 
           ctx.fillStyle = '#e2e8f0';
-          ctx.font = '600 11px JetBrains Mono, monospace';
-          ctx.fillText(`P${i+1}: ${ld}%`, x + 8, H - 14);
+          ctx.font = '600 10.5px JetBrains Mono, monospace';
+          ctx.fillText(`${opLabels[i]} ${ld}%`, x + 6, H - 14);
         });
         ctx.fillStyle = p.transferMarginDeg < 0 ? '#fb7185' : '#34d399';
         ctx.font = '600 11px JetBrains Mono, monospace';
@@ -949,6 +1045,13 @@
         ctx.fillStyle = isMartensite ? '#34d399' : '#fb7185';
         ctx.fillText(isMartensite ? 'MICROSTRUCTURE: FULL MARTENSITE VERIFIED' : 'WARNING: INCOMPLETE MARTENSITE TRANSFORMATION', 18, H - 14);
       }
+      // Baked-in pixel watermark inside live simulator canvas
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.font = '700 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('© NIKHIL BHOITE · STAMPING EXPERT', W - 12, H - 10);
+      ctx.restore();
       ctx.restore();
     }
 
@@ -1135,6 +1238,7 @@
             <text x="${n.x + 55}" y="${n.y + 21}" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600" font-family="Inter, sans-serif">${n.label}</text>
           </g>`;
       });
+      svgHtml += '<text x="410" y="252" text-anchor="end" fill="#64748b" fill-opacity="0.55" font-size="9" font-family="JetBrains Mono, monospace">© NIKHIL BHOITE · EVIDENCE DAG</text>';
       svg.innerHTML = svgHtml;
       svg.querySelectorAll('[data-dag-id]').forEach(g => {
         g.addEventListener('click', () => { state.s8SelectedNode = g.dataset.dagId; renderStage8(); });
@@ -1450,7 +1554,7 @@
     document.getElementById('btn-preset-pass').addEventListener('click', () => {
       const defaults = {
         blanking: { thickness: 1.40, uts: 980, clearancePct: 12.0, burrMm: 0.042, pressCapKn: 8000, perimeterMm: 1850 },
-        tandem: { p1Load: 74, p2Load: 68, p3Load: 71, p4Load: 64, cornerSkewPct: 7, transferMarginDeg: 14 },
+        tandem: { p1Load: 76, p2Load: 68, p3Load: 71, p4Load: 65, p5Load: 60, cornerSkewPct: 7, transferMarginDeg: 14 },
         transfer: { bedLoadPct: 76, eccentricMomentPct: 60, crankMarginDeg: 12, pitchErrorMm: 0.16 },
         hot_stamping: { furnaceTempC: 930, transferSec: 7.0, quenchRateCs: 42, hrc: 49, laserHazMm: 0.22 }
       };
@@ -1463,7 +1567,7 @@
     document.getElementById('btn-preset-fault').addEventListener('click', () => {
       const faults = {
         blanking: { thickness: 1.40, uts: 1180, clearancePct: 18.5, burrMm: 0.092, pressCapKn: 3000, perimeterMm: 1850 },
-        tandem: { p1Load: 108, p2Load: 74, p3Load: 82, p4Load: 66, cornerSkewPct: 24, transferMarginDeg: -3 },
+        tandem: { p1Load: 108, p2Load: 74, p3Load: 82, p4Load: 70, p5Load: 64, cornerSkewPct: 24, transferMarginDeg: -3 },
         transfer: { bedLoadPct: 106, eccentricMomentPct: 112, crankMarginDeg: -2, pitchErrorMm: 0.72 },
         hot_stamping: { furnaceTempC: 855, transferSec: 11.8, quenchRateCs: 20, hrc: 39, laserHazMm: 0.46 }
       };
@@ -1475,7 +1579,7 @@
 
     document.getElementById('btn-copy-brief').addEventListener('click', () => {
       const res = evalEngine(state.engine, state.params[state.engine]);
-      const text = `STAMPING EXPERT V5.1 ADVISORY BRIEF\nEngine: ${res.title}\nGate Status: ${res.status}\nKPIs: ${res.kpis.map(k => `${k.label}=${k.val}`).join(' | ')}\nFindings: ${res.findings.length ? res.findings.map(f => `[${f.sev}] ${f.text}`).join('; ') : 'None (within envelope)'}\nBoundary: Advisory-Only | PLC/BMS Airgap Active`;
+      const text = `STAMPING EXPERT V5.4 ADVISORY BRIEF (© Nikhil Bhoite · github.com/nikhilbhoite9596)\nEngine: ${res.title}\nGate Status: ${res.status}\nKPIs: ${res.kpis.map(k => `${k.label}=${k.val}`).join(' | ')}\nFindings: ${res.findings.length ? res.findings.map(f => `[${f.sev}] ${f.text}`).join('; ') : 'None (within envelope)'}\nBoundary: Advisory-Only | PLC/BMS Airgap Active`;
       copyText(text);
     });
 
@@ -1536,8 +1640,89 @@
     });
 
     window.addEventListener('resize', () => { if (state.activeView === 'simulator') drawPressCanvas(); });
+    // =========================================================================
+    // GUIDED vs. PRO MODE, 4-STEP TOUR, GLOSSARY MODAL & PRO KEYBOARD SHORTCUTS
+    // =========================================================================
+    let currentTourStep = 0;
+    const TOUR_STEPS = [
+      {
+        view: 'simulator',
+        story: 'Step 1: We just injected a critical burr & clearance fault on a DP980 car-door press. Watch the red burr tooth & automatic CRITICAL_BLOCK.',
+        action: () => {
+          state.engine = 'blanking';
+          document.querySelectorAll('[data-engine]').forEach(x => x.classList.toggle('active', x.dataset.engine === 'blanking'));
+          document.getElementById('btn-preset-fault').click();
+        }
+      },
+      {
+        view: 'stage8',
+        story: 'Step 2: Stage 8 separates Verified Facts from Unverified AI Hypotheses so nobody confuses a guess with proof. Click any box in the Evidence DAG!',
+        action: () => { state.s8Scenario = 'burr_drift'; state.s8Bucket = 'hypotheses'; renderStage8(); }
+      },
+      {
+        view: 'redteam',
+        story: 'Step 3: Click any attack card (or "Run All 6 Attacks") to watch the Deterministic Critic block a hallucinating AI with 0 escapes.',
+        action: () => { state.rtActive = 'plc_write'; state.rtTested.add('plc_write'); renderRedTeam(); }
+      },
+      {
+        view: 'verticals',
+        story: 'Step 4: Switch between Automotive Stamping, AI Data Center Cooling, and EV Battery Formation — all powered by the exact same governed core.',
+        action: () => { state.vertical = 'datacenter'; document.querySelectorAll('[data-vert]').forEach(x => x.classList.toggle('active', x.dataset.vert === 'datacenter')); renderVerticals(); }
+      }
+    ];
+
+    function setExperienceMode(mode) {
+      document.body.classList.toggle('mode-guided', mode === 'guided');
+      document.body.classList.toggle('mode-pro', mode === 'pro');
+      document.getElementById('btn-mode-guided').classList.toggle('active', mode === 'guided');
+      document.getElementById('btn-mode-pro').classList.toggle('active', mode === 'pro');
+      try { localStorage.setItem('stamping_expert_mode', mode); } catch (_) {}
+      showToast(mode === 'pro' ? 'Pro Mode active — high-density telemetry & keyboard shortcuts enabled' : 'Guided Mode active — plain-English hints & 4-step tour visible');
+    }
+
+    function runTourStep(idx) {
+      currentTourStep = idx % TOUR_STEPS.length;
+      const step = TOUR_STEPS[currentTourStep];
+      document.querySelectorAll('[data-tour]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.tour, 10) === currentTourStep));
+      document.getElementById('guided-story-text').textContent = step.story;
+      switchView(step.view);
+      if (step.action) step.action();
+    }
+
+    document.getElementById('btn-mode-guided').addEventListener('click', () => setExperienceMode('guided'));
+    document.getElementById('btn-mode-pro').addEventListener('click', () => setExperienceMode('pro'));
+    document.getElementById('btn-switch-pro-inline').addEventListener('click', () => setExperienceMode('pro'));
+    document.getElementById('btn-tour-next').addEventListener('click', () => runTourStep((currentTourStep + 1) % TOUR_STEPS.length));
+    document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', () => runTourStep(parseInt(b.dataset.tour, 10))));
+
+    const helpModal = document.getElementById('help-modal');
+    document.getElementById('btn-open-help').addEventListener('click', () => helpModal.classList.remove('hidden'));
+    document.getElementById('btn-close-help').addEventListener('click', () => helpModal.classList.add('hidden'));
+    helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
+
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const views = ['simulator', 'stage8', 'spc', 'redteam', 'verticals'];
+      if (e.key >= '1' && e.key <= '5') switchView(views[parseInt(e.key, 10) - 1]);
+      else if (e.key === ' ' && state.activeView === 'simulator') { e.preventDefault(); document.getElementById('btn-sim-toggle').click(); }
+      else if (e.key.toLowerCase() === 'f' && state.activeView === 'simulator') document.getElementById('btn-preset-fault').click();
+      else if (e.key.toLowerCase() === 'n' && state.activeView === 'simulator') document.getElementById('btn-preset-pass').click();
+      else if (e.key.toLowerCase() === 'g') setExperienceMode(document.body.classList.contains('mode-pro') ? 'guided' : 'pro');
+      else if (e.key === '?') helpModal.classList.toggle('hidden');
+      else if (e.key === 'Escape') helpModal.classList.add('hidden');
+    });
+
     window.addEventListener('load', () => {
       lucide.createIcons();
+      try {
+        const saved = localStorage.getItem('stamping_expert_mode');
+        if (saved === 'pro') {
+          document.body.classList.remove('mode-guided');
+          document.body.classList.add('mode-pro');
+          document.getElementById('btn-mode-guided').classList.remove('active');
+          document.getElementById('btn-mode-pro').classList.add('active');
+        }
+      } catch (_) {}
       renderSliders();
       updateSimulatorUI();
       drawPressCanvas();
