@@ -1,6 +1,6 @@
 # Stamping Expert: Governed AI-Native Industrial Commissioning & Process Physics Platform
 
-[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
+[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/stamping-expert/)
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B_Zero_Deps-22c55e?style=for-the-badge)](#quick-start)
 
 An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics, SPC, Metrology, Investigation Intelligence & Evidence Graph Core -> Multi-Provider Resilient AI Orchestration, Structured Claim Validator & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **205 automated unit, integration, metrology, assurance, investigation, and adversarial tests**.
