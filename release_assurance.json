@@ -1,0 +1,65 @@
+{
+  "release_tag": "V5.7",
+  "commit_sha": "09874b691b0f5672e3c9abbea1bad5c7ea672ff7",
+  "ci_run_id": null,
+  "ci_run_url": null,
+  "local_verified": true,
+  "utc_timestamp": "2026-12-22T03:10:15Z",
+  "total_tests": 213,
+  "passed_tests": 213,
+  "failed_tests": 0,
+  "skipped_tests": 0,
+  "frozen_contracts_verified": "10/10",
+  "frozen_details": {
+    "core/schemas.py": {
+      "expected": "afafd57dfb4cdf802b685b44cc1a6c7baa6217c45367e26ba332f3e498acedcd",
+      "actual": "afafd57dfb4cdf802b685b44cc1a6c7baa6217c45367e26ba332f3e498acedcd",
+      "match": true
+    },
+    "engineering/blanking.py": {
+      "expected": "543e0edd7c6009694da328b4b75819963d5d4da059f64cfce9b1d258d5b0793a",
+      "actual": "543e0edd7c6009694da328b4b75819963d5d4da059f64cfce9b1d258d5b0793a",
+      "match": true
+    },
+    "tests/test_blanking_integration.py": {
+      "expected": "5de30d20809ac3c7e850970582e1e09f5b784134ca3850b400e38a2d4cedabd6",
+      "actual": "5de30d20809ac3c7e850970582e1e09f5b784134ca3850b400e38a2d4cedabd6",
+      "match": true
+    },
+    "examples/blanking_agent_e2e.py": {
+      "expected": "69f4f10337f8f8583a833997d143cc91097968a92932d08ad51885dd72e49c7c",
+      "actual": "69f4f10337f8f8583a833997d143cc91097968a92932d08ad51885dd72e49c7c",
+      "match": true
+    },
+    "governance/eval_engine.py": {
+      "expected": "2b4a8586c9cd4bcb5afdbc384a049872b0492bbb97ceedf9a4516e7989a50afe",
+      "actual": "2b4a8586c9cd4bcb5afdbc384a049872b0492bbb97ceedf9a4516e7989a50afe",
+      "match": true
+    },
+    "engineering/tandem.py": {
+      "expected": "dc47c55c5bdbe1ef17debac942dd568c322c96b1a6ae30fefa2ec6923317ee19",
+      "actual": "dc47c55c5bdbe1ef17debac942dd568c322c96b1a6ae30fefa2ec6923317ee19",
+      "match": true
+    },
+    "tests/test_tandem.py": {
+      "expected": "d5ed4d74d5089f2031e426e7b3fec73e13e521d327cdd02da36d5a78135a161d",
+      "actual": "d5ed4d74d5089f2031e426e7b3fec73e13e521d327cdd02da36d5a78135a161d",
+      "match": true
+    },
+    "examples/tandem_example.py": {
+      "expected": "d85431492eee2353dece238c3a38db84be187e24472999c63dc7795ea608e476",
+      "actual": "d85431492eee2353dece238c3a38db84be187e24472999c63dc7795ea608e476",
+      "match": true
+    },
+    "tests/test_tandem_integration.py": {
+      "expected": "21308e8da09fbf28c2f570b7fe788d97a55b47eb23c5d49a7daa640e68543d71",
+      "actual": "21308e8da09fbf28c2f570b7fe788d97a55b47eb23c5d49a7daa640e68543d71",
+      "match": true
+    },
+    "examples/tandem_agent_e2e.py": {
+      "expected": "5d0e7f525442adfb93c748d9201993e1595af3dd54c278473d500b033b69328f",
+      "actual": "5d0e7f525442adfb93c748d9201993e1595af3dd54c278473d500b033b69328f",
+      "match": true
+    }
+  }
+}

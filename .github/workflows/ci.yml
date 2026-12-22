@@ -1,4 +1,4 @@
-name: Stamping Expert — CI Engineering, Governance & Portability Harness
+name: Stamping Expert V5.7 — Engineering, Parity, Accessibility & Release Assurance
 
 on:
   push:
@@ -7,16 +7,21 @@ on:
     branches: [ main ]
 
 jobs:
-  eval-harness:
+  engineering-and-parity:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Full Engineering, SPC, Metrology, Audit Ledger, Investigation, Multi-Agent & Portability Test Suite (205 Tests)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Complete Python + V5.7 Quality Closure & Parity Test Suite
         run: python3 -m unittest discover -s tests -v
-      - name: Run All Standalone, Agent, Commissioning, Evidence Graph, Metrology, Investigation & Multi-Domain E2E Examples
+      - name: Verify 10/10 Frozen Contracts & Generate Release Assurance Metadata
+        run: python3 scripts/verify_release_assurance.py
+      - name: Run All 14 End-to-End Engineering, SPC, Investigation & Portability Examples
         run: |
           python3 examples/blanking_example.py
           python3 examples/blanking_agent_e2e.py
@@ -32,7 +37,22 @@ jobs:
           python3 examples/stage2_stage3_evidence_claims_e2e.py
           python3 examples/principal_audit_e2e.py
           python3 examples/stage8_investigation_e2e.py
-      - name: Run Full-Plant Multi-Agent Triage Across All 5 Line Scenarios
-        run: python3 dmaic_agentic_triage.py --scenario all
-      - name: Verify All 23 Plant Roles Registered
-        run: python3 dmaic_agentic_triage.py --list-roles
+      - name: Run Full-Plant Multi-Agent Triage & Role Registry CLI Checks
+        run: |
+          python3 dmaic_agentic_triage.py --scenario all
+          python3 dmaic_agentic_triage.py --list-roles
+
+  browser-a11y-and-responsive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright Chromium & axe-core
+        run: |
+          npm init -y
+          npm install --no-save playwright @axe-core/playwright
+          npx playwright install chromium
+      - name: Run 5-Viewport Responsive, Keyboard, Reduced-Motion & axe-core WCAG 2.1 AA Suite
+        run: node tests/browser_a11y_responsive_check.mjs

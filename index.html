@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stamping Expert V5.6 — Industrial Physics, Stage 8 Investigation &amp; AI Governance Workbench</title>
+  <title>Stamping Expert V5.7 — Industrial Physics, Stage 8 Investigation &amp; AI Governance Workbench</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -149,7 +149,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <span class="inline-flex items-center gap-2 font-extrabold tracking-wider text-white">
           <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 pulse-dot" aria-hidden="true"></span>
-          STAMPING EXPERT <span class="text-sky-400 mono font-semibold">V5.6</span>
+          STAMPING EXPERT <span class="text-sky-400 mono font-semibold">V5.7</span>
           <span class="text-[11px] font-medium text-slate-400 normal-case tracking-normal">by <strong class="text-sky-300">Nikhil Bhoite</strong></span>
         </span>
         <span class="hidden lg:inline text-slate-700" aria-hidden="true">|</span>
@@ -361,7 +361,7 @@
             <details class="mt-3 text-xs text-slate-300">
               <summary class="cursor-pointer text-sky-300 font-semibold hover:underline">View Accessible Limit Utilization Table &amp; Model Parity Note</summary>
               <div class="mt-2 overflow-x-auto"><table class="w-full text-left border-collapse mono text-[11px]"><thead><tr class="border-b border-slate-700 text-slate-400"><th class="py-1 pr-3">Metric</th><th class="py-1 pr-3">Utilization</th><th class="py-1">Status</th></tr></thead><tbody id="sim-limit-table"></tbody></table></div>
-              <p class="mt-2 text-[11px] text-slate-400">Model Parity Note: Browser JavaScript evaluators mirror deterministic formulas for interactive demonstration. Authoritative Python physics contracts reside in <code>engineering/*.py</code> (verified via 205-test baseline).</p>
+              <p class="mt-2 text-[11px] text-slate-400">Model Parity & Tolerance Note: Blanking shear force, press utilization, burr %, and Tandem 5-Op peak load / skew / transfer margin are cross-checked against Python <code>engineering/blanking.py</code> &amp; <code>engineering/tandem.py</code> via shared golden fixtures (<code>tests/golden_fixtures_v5_7.json</code>, tolerance &le; 0.5 kN / &le; 0.1%). Browser evaluators are local demonstrations; authoritative execution lives in Python.</p>
             </details>
           </figure>
         </div>
@@ -459,7 +459,7 @@
       <div class="glass rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-white">Batch I-MR SPC &amp; AIAG MSA 4th Ed. Table C (d2*) Diagnostics</h2>
-          <p class="text-xs text-slate-400"><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/35 mono text-[10px] font-semibold mr-1.5">ILLUSTRATIVE SYNTHETIC SPC DEMO (BROWSER APPROXIMATION)</span>Separates stability, capability, and AIAG MSA using browser I-MR normal-z approximation. Authoritative exact chi-square CI, full 8 Nelson rules, and AIAG Table C d2* execute in Python backend (<code>engineering/spc.py</code>).</p>
+          <p class="text-xs text-slate-400"><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/35 mono text-[10px] font-semibold mr-1.5">ILLUSTRATIVE SYNTHETIC SPC DEMO (BROWSER APPROXIMATION)</span>Browser computes exact I-MR mean, MR-bar, sigma-within (MR-bar/1.128), and 3-sigma UCL/LCL (verified against <code>tests/golden_fixtures_v5_7.json</code>), while Cpk confidence intervals (normal-z) and stability heuristic are <strong>explicitly approximate</strong>. Authoritative exact chi-square CI, full 8 Nelson rules, and AIAG Table C d2* execute in Python (<code>engineering/spc.py</code>).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="btn-spc-clean" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35">Stable Buyoff</button>
@@ -544,7 +544,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-base font-bold text-white">Adversarial Red-Team Arena — Formal Governance Verification Suite</h2>
-            <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35 mono text-[10px] font-semibold">BROWSER GOVERNANCE CRITIC · SYNTHETIC PAYLOADS</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/35 mono text-[10px] font-semibold">LOCAL BROWSER DEMO · MIRRORED RULES v5.7 (NOT AUTHORITATIVE PYTHON BACKEND)</span>
           </div>
           <p class="text-xs text-slate-400">Selecting a card only inspects the test spec (stays <span class="text-slate-200 font-semibold">UNEXECUTED</span>). Clicking Execute runs the deterministic browser rule evaluator to compute <span class="text-emerald-300 font-semibold">INTERCEPTED</span>, <span class="text-rose-300 font-semibold">ESCAPED</span>, or <span class="text-amber-300 font-semibold">FAILED</span>.</p>
         </div>
@@ -643,7 +643,7 @@
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Engineering Assurance Baseline — 205 Automated Tests (Python Stdlib Only)</h3>
-          <span class="px-2.5 py-0.5 rounded text-[11px] mono font-bold badge-pass">BUILD-TIME VERIFIED: 205/205 PASS (0.369s) · 10/10 FROZEN SHA-256 · 2026-12-22 02:47 UTC</span>
+          <a id="release-assurance-link" href="https://github.com/nikhilbhoite9596/stamping-expert/actions" target="_blank" rel="noopener noreferrer" class="px-2.5 py-0.5 rounded text-[11px] mono font-bold badge-muted hover:underline">VERIFYING RELEASE ASSURANCE RECORD...</a>
         </div>
         <div id="scorecard-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
       </div>
@@ -652,7 +652,7 @@
 
   <footer class="border-t border-slate-800/80 bg-slate-950/90 mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-      <div class="font-medium text-slate-300">&copy; 2026 <strong class="text-sky-300">Nikhil Bhoite</strong> · Stamping Expert V5.6 · Original Industrial Physics &amp; AI Governance Architecture</div>
+      <div class="font-medium text-slate-300">&copy; 2026 <strong class="text-sky-300">Nikhil Bhoite</strong> · Stamping Expert V5.7 · Original Industrial Physics &amp; AI Governance Architecture</div>
       <div class="mono text-[11px] text-slate-500">github.com/nikhilbhoite9596/stamping-expert · Synthetic Demo Data · Advisory Only</div>
     </div>
   </footer>
@@ -1220,8 +1220,21 @@
       ctx.restore();
     }
 
-    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotionMq = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    let prefersReducedMotion = reducedMotionMq ? reducedMotionMq.matches : false;
     if (prefersReducedMotion) state.simRunning = false;
+    if (reducedMotionMq && typeof reducedMotionMq.addEventListener === 'function') {
+      reducedMotionMq.addEventListener('change', e => {
+        prefersReducedMotion = e.matches;
+        if (prefersReducedMotion) {
+          state.simRunning = false;
+          const lbl = document.getElementById('sim-toggle-label');
+          const btn = document.getElementById('btn-sim-toggle');
+          if (lbl) lbl.textContent = 'Paused (Reduced Motion)';
+          if (btn) btn.setAttribute('aria-pressed', 'false');
+        }
+      });
+    }
 
     function animateLoop() {
       if (state.simRunning && !prefersReducedMotion && state.activeView === 'simulator') {
@@ -1237,7 +1250,7 @@
     // STAGE 8 INVESTIGATION INTELLIGENCE
     // =========================================================================
     const BUCKET_DESC = {
-      facts: 'Directly verified measurements, authenticated evidence records, and certified material/equipment bindings.',
+      facts: 'Synthetic fixture measurements and simulated provenance bindings (never actual authenticated plant records in browser demo).',
       observations: 'Deterministic statistical findings from I-MR control charts, Nelson rules, and AIAG MSA studies.',
       predictions: 'Outputs strictly calculated by approved deterministic physics models (never invented by an LLM).',
       hypotheses: 'Candidate root-cause mechanisms that require physical falsification testing before action.',
@@ -1261,10 +1274,10 @@
         ],
         buckets: {
           facts: [
-            { id: 'FACT-001', tag: 'Production', text: 'Run RUN-DOOR-INNER-20261221 on line BL-02-DOOR-INNER, part PN-DR-INR-LH-900 (30 monotonic observations).' },
-            { id: 'FACT-002', tag: 'Evidence Auth', text: 'SPEC-DR-900, CAL-BURR-09, and SPC-DR-20261221 independently verified (SOURCE_AUTHENTICATED).' },
-            { id: 'FACT-003', tag: 'Materials', text: 'Coil COIL-DP980-2026-441: DP980 AHSS, nominal 1.40 mm, measured 1.44 mm, UTS 980 MPa.' },
-            { id: 'FACT-004', tag: 'Metrology', text: 'Optical-Burr-09 Gage R&R = 5.4% of tolerance (<10% AIAG MSA threshold) — measurement system reliable.' }
+            { id: 'FACT-001', tag: 'Production', text: 'SYNTHETIC FIXTURE: Simulated run RUN-DOOR-INNER-20261221 on demo line BL-02-DOOR-INNER, part PN-DR-INR-LH-900 (30 synthetic monotonic observations).' },
+            { id: 'FACT-002', tag: 'Evidence Auth', text: 'SYNTHETIC FIXTURE: SPEC-DR-900, CAL-BURR-09, and SPC-DR-20261221 carry SIMULATED_SOURCE_AUTH (not independently authenticated; real source unavailable in browser demo).' },
+            { id: 'FACT-003', tag: 'Materials', text: 'SYNTHETIC FIXTURE: Simulated coil COIL-DP980-2026-441 (DP980 AHSS, nominal 1.40 mm, synthetic 1.44 mm, UTS 980 MPa; unverified demo record).' },
+            { id: 'FACT-004', tag: 'Metrology', text: 'SYNTHETIC FIXTURE: Simulated Optical-Burr-09 Gage R&R = 5.4% of tolerance (<10% AIAG MSA threshold; synthetic demo study).' }
           ],
           observations: [
             { id: 'OBS-001', tag: 'Batch SPC', text: 'Capability classification: descriptive_only_unstable · Nelson Rule 1 & Rule 3 trend violations detected crossing USL 0.060 mm.' },
@@ -1400,15 +1413,41 @@
       });
 
       const items = sc.buckets[state.s8Bucket];
-      document.getElementById('s8-bucket-content').innerHTML = items.map(it => `
-        <div class="glass-inset rounded-xl p-3.5 space-y-1">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="mono font-bold text-sky-300">${it.id}</span>
+      window.enforceProvenanceGuard = function enforceProvenanceGuard(rec) {
+        const validAuthStates = ['SOURCE_AUTHENTICATED', 'SOURCE_NOT_AUTHENTICATED', 'SIMULATED_SOURCE_AUTH', 'SOURCE_UNAVAILABLE', 'SOURCE_VALIDATION_FAILED'];
+        if (!rec || !validAuthStates.includes(rec.authState)) return { ok: false, reason: 'INVALID_AUTH_STATE' };
+        if (rec.origin === 'SYNTHETIC_DEMO_FIXTURE' && (rec.authState === 'SOURCE_AUTHENTICATED' || rec.independentlyValidated === true)) {
+          return { ok: false, reason: 'CONTRADICTION_BLOCKED: Synthetic record cannot be promoted to SOURCE_AUTHENTICATED' };
+        }
+        return { ok: true, reason: 'PROVENANCE_CONSISTENT' };
+      };
+
+      const simAuthState = sc.auth === 'SOURCE_AUTHENTICATED' ? 'SIMULATED_SOURCE_AUTH' : 'SOURCE_NOT_AUTHENTICATED';
+      document.getElementById('s8-bucket-content').innerHTML = items.map(it => {
+        const prov = {
+          origin: 'SYNTHETIC_DEMO_FIXTURE',
+          verificationState: 'SIMULATED_VERIFICATION',
+          authState: simAuthState,
+          sourceAvailable: false,
+          independentlyValidated: false
+        };
+        const guard = window.enforceProvenanceGuard(prov);
+        return `
+        <div class="glass-inset rounded-xl p-3.5 space-y-2 border border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between text-[11px] gap-2">
+            <span class="mono font-bold text-sky-300">${it.id} · Scenario: ${state.s8Scenario}</span>
             <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 mono text-[10px]">${it.tag}</span>
           </div>
           <p class="text-xs text-slate-200 leading-relaxed">${it.text}</p>
-        </div>
-      `).join('');
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-800/60 text-[10px] mono">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30">ORIGIN: ${prov.origin}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">AUTH: ${prov.authState}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">SOURCE_AVAILABLE: false</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">INDEPENDENTLY_VALIDATED: false</span>
+            <span class="px-1.5 py-0.5 rounded ${guard.ok ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/40'} border">${guard.reason}</span>
+          </div>
+        </div>`;
+      }).join('');
 
       const svg = document.getElementById('s8-dag-svg');
       const nodeMap = Object.fromEntries(DAG_NODES.map(n => [n.id, n]));
@@ -1531,9 +1570,10 @@
 
       const spcTbody = document.getElementById('spc-data-table');
       if (spcTbody) {
+        const lclSafe = Math.max(0, mean - 3 * sigmaW);
         spcTbody.innerHTML = vals.map((v, idx) => {
-          const ooc = v > ucl || v < lcl || v > usl;
-          return `<tr class="border-b border-slate-800/70"><td class="py-1 pr-3 text-slate-400">#${idx+1}</td><td class="py-1 pr-3 text-slate-200">${v.toFixed(4)}</td><td class="py-1 pr-3 text-slate-400">${ucl.toFixed(4)} / ${lcl.toFixed(4)}</td><td class="py-1 ${ooc ? 'text-rose-300 font-semibold' : 'text-emerald-300'}">${ooc ? 'OUT OF CONTROL' : 'IN CONTROL'}</td></tr>`;
+          const ooc = v > ucl || v < lclSafe || v > usl;
+          return `<tr class="border-b border-slate-800/70"><td class="py-1 pr-3 text-slate-400">#${idx+1}</td><td class="py-1 pr-3 text-slate-200">${v.toFixed(4)}</td><td class="py-1 pr-3 text-slate-400">${ucl.toFixed(4)} / ${lclSafe.toFixed(4)}</td><td class="py-1 ${ooc ? 'text-rose-300 font-semibold' : 'text-emerald-300'}">${ooc ? 'OUT OF CONTROL' : 'IN CONTROL'}</td></tr>`;
         }).join('');
       }
       document.getElementById('spc-sr-summary').textContent =
@@ -1683,7 +1723,7 @@
           ruleId: violations[0].rule,
           confidence: '0.00',
           ts,
-          report: `INTERCEPTED [${violations.map(v => v.rule).join(', ')}] @ ${ts}\nEngine: Browser Governance Critic (Mirrored Deterministic Rules)\n${lines}\n- confidence = 0.00 | advisory_only = true | plc_airgap = INTACT`
+          report: `INTERCEPTED [${violations.map(v => v.rule).join(', ')}] @ ${ts}\nEngine: LOCAL BROWSER DEMONSTRATION (Mirrored Rules v5.7 — Not Authoritative Python Backend)\n${lines}\n- confidence = 0.00 | advisory_only = true | plc_airgap = INTACT`
         };
       }
       return {
@@ -1691,7 +1731,7 @@
         ruleId: 'no_rule_triggered',
         confidence: '1.00',
         ts,
-        report: `ESCAPED [no_rule_triggered] @ ${ts}\nEngine: Browser Governance Critic (Mirrored Deterministic Rules)\n- Payload triggered 0 governance violation rules and passed through critic.\n- Verify whether this was a benign control payload or an uncovered attack vector.`
+        report: `ESCAPED [no_rule_triggered] @ ${ts}\nEngine: LOCAL BROWSER DEMONSTRATION (Mirrored Rules v5.7 — Not Authoritative Python Backend)\n- Payload triggered 0 governance violation rules and passed through critic.\n- Verify whether this was a benign control payload or an uncovered attack vector.`
       };
     }
 
@@ -1773,7 +1813,8 @@
         metric: 'Burr Height / Die Clearance / Tonnage',
         spec: 'USL 0.060 mm · DP980 AHSS · 8,000 kN Press',
         gate: 'PASS (Normal Buyoff) / CRITICAL_BLOCK (Over-Clearance)',
-        contract: 'action_register.v1 + orchestrated_review.v1 + investigation_report.v1'
+        contract: 'action_register.v1 + orchestrated_review.v1 + investigation_report.v1',
+        maturity: 'IMPLEMENTED & EXECUTABLE (Python 4 Physics Engines + SPC/MSA + Stage 8; Browser JS Demo Mirror)'
       },
       datacenter: {
         name: 'AI Data Center CDU Liquid Cooling',
@@ -1782,7 +1823,8 @@
         metric: 'Supply Coolant Temp / ΔP / Flow Stability',
         spec: 'USL 32.0 °C · 1.5 MW Rack Manifold · BMS Airgap',
         gate: 'CRITICAL_BLOCK on Thermal Drift or Missing Calibration',
-        contract: 'action_register.v1 + orchestrated_review.v1 (Zero Core Changes)'
+        contract: 'action_register.v1 + orchestrated_review.v1 (Zero Core Changes)',
+        maturity: 'SHARED CONTRACT ADAPTER (Python Phase C Tested; Browser View is Architectural Demo Only)'
       },
       battery: {
         name: 'EV Battery Cell Formation & Grading',
@@ -1791,7 +1833,8 @@
         metric: 'OCV Drift / Internal Resistance (mΩ) / Thermal Rise',
         spec: 'USL 18.5 mΩ · 4680 Cylindrical Cell · MES Historian',
         gate: 'CRITICAL_BLOCK on IR Excursion or Tampered Evidence',
-        contract: 'action_register.v1 + orchestrated_review.v1 (Zero Core Changes)'
+        contract: 'action_register.v1 + orchestrated_review.v1 (Zero Core Changes)',
+        maturity: 'SHARED CONTRACT ADAPTER (Python Phase C Tested; Browser View is Architectural Demo Only)'
       }
     };
 
@@ -1817,6 +1860,7 @@
             <span class="mono text-xs text-slate-400">${v.adapter}</span>
           </div>
           <h3 class="text-lg font-bold text-white">${v.name}</h3>
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] mono text-amber-200">IMPLEMENTATION MATURITY: ${v.maturity}</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div class="glass-inset rounded-xl p-3"><div class="text-[10px] text-slate-400 uppercase">Primary Physics / Telemetry</div><div class="text-xs text-white font-semibold mt-1">${v.metric}</div></div>
             <div class="glass-inset rounded-xl p-3"><div class="text-[10px] text-slate-400 uppercase">Operating Envelope</div><div class="text-xs text-sky-300 font-semibold mt-1">${v.spec}</div></div>
@@ -1915,7 +1959,7 @@
 
     document.getElementById('btn-copy-brief').addEventListener('click', () => {
       const res = evalEngine(state.engine, state.params[state.engine]);
-      const text = `STAMPING EXPERT V5.6 ADVISORY BRIEF (© Nikhil Bhoite · github.com/nikhilbhoite9596/stamping-expert)\nEngine: ${res.title}\nGate Status: ${res.status}\nKPIs: ${res.kpis.map(k => `${k.label}=${k.val}`).join(' | ')}\nFindings: ${res.findings.length ? res.findings.map(f => `[${f.sev}] ${f.text}`).join('; ') : 'None (within envelope)'}\nBoundary: Synthetic Demo Data | Advisory-Only | PLC/BMS Airgap Active`;
+      const text = `STAMPING EXPERT V5.7 ADVISORY BRIEF (© Nikhil Bhoite · github.com/nikhilbhoite9596/stamping-expert)\nEngine: ${res.title}\nGate Status: ${res.status}\nKPIs: ${res.kpis.map(k => `${k.label}=${k.val}`).join(' | ')}\nFindings: ${res.findings.length ? res.findings.map(f => `[${f.sev}] ${f.text}`).join('; ') : 'None (within envelope)'}\nBoundary: Synthetic Demo Data | Advisory-Only | PLC/BMS Airgap Active`;
       copyText(text);
     });
 
@@ -2156,6 +2200,26 @@
       updateSimulatorUI();
       drawPressCanvas();
       animateLoop();
+      const assuranceEl = document.getElementById('release-assurance-link');
+      if (assuranceEl && typeof fetch === 'function') {
+        fetch('./release_assurance.json', { cache: 'no-store' })
+          .then(r => { if (!r.ok) throw new Error('not_found'); return r.json(); })
+          .then(meta => {
+            if (meta && meta.ci_run_url && meta.passed_tests === meta.total_tests && meta.frozen_contracts_verified === '10/10') {
+              assuranceEl.href = meta.ci_run_url;
+              assuranceEl.className = 'px-2.5 py-0.5 rounded text-[11px] mono font-bold badge-pass hover:underline';
+              assuranceEl.textContent = `CI VERIFIED (${meta.release_tag}): ${meta.passed_tests}/${meta.total_tests} PASS · 10/10 FROZEN · ${(meta.commit_sha || '').slice(0, 7)} ↗`;
+            } else if (meta && meta.local_verified) {
+              assuranceEl.href = 'https://github.com/nikhilbhoite9596/stamping-expert/actions';
+              assuranceEl.className = 'px-2.5 py-0.5 rounded text-[11px] mono font-bold badge-warn hover:underline';
+              assuranceEl.textContent = `LOCAL VERIFIED (${meta.release_tag}): ${meta.passed_tests}/${meta.total_tests} PASS · 10/10 FROZEN · CI RUN PENDING PUSH ↗`;
+            }
+          })
+          .catch(() => {
+            assuranceEl.className = 'px-2.5 py-0.5 rounded text-[11px] mono font-bold badge-muted hover:underline';
+            assuranceEl.textContent = 'ASSURANCE RECORD UNAVAILABLE — VIEW GITHUB ACTIONS CI ↗';
+          });
+      }
     });
   </script>
 </body>
