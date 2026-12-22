@@ -17,7 +17,7 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.1.0"
+METROLOGY_MODULE_VERSION = "metrology_uncertainty.v1.2.0"
 
 # Authoritative ASTM E2587 / AIAG MSA / Tippett d2 constants for k = 2..25
 AUTHORITATIVE_D2_TABLE: Dict[int, float] = {
@@ -70,11 +70,66 @@ def _check_finite(val: Any, label: str) -> float:
     return float(val)
 
 
-def _chi2_quantile_wilson_hilferty(df: int, z: float) -> float:
-    """Wilson-Hilferty approximation for chi-square quantile with `df` degrees of freedom."""
-    a = 2.0 / (9.0 * df)
-    cube = max(0.0, 1.0 - a + z * math.sqrt(a))
-    return df * (cube ** 3)
+def _regularized_gamma_p(a: float, x: float) -> float:
+    """Regularized lower incomplete gamma P(a, x) = gamma(a, x) / Gamma(a) (exact stdlib series/CF)."""
+    if x <= 0.0:
+        return 0.0
+    log_pref = a * math.log(x) - x - math.lgamma(a)
+    if x < a + 1.0:
+        ap = a
+        term = 1.0 / a
+        total = term
+        for _ in range(500):
+            ap += 1.0
+            term *= x / ap
+            total += term
+            if abs(term) <= abs(total) * 1e-14:
+                break
+        return min(1.0, max(0.0, total * math.exp(log_pref)))
+    fpmin = 1e-300
+    b = x + 1.0 - a
+    c = 1.0 / fpmin
+    d = 1.0 / b
+    h = d
+    for i in range(1, 500):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        if abs(d) < fpmin:
+            d = fpmin
+        c = b + an / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) <= 1e-14:
+            break
+    q = math.exp(log_pref) * h
+    return min(1.0, max(0.0, 1.0 - q))
+
+
+def exact_chi2_quantile(df: int, p: float) -> float:
+    """Exact chi-square quantile via regularized incomplete gamma inversion (bisection to 1e-12)."""
+    if isinstance(df, bool) or not isinstance(df, int) or df < 1:
+        raise ValueError("df must be an integer >= 1.")
+    if not (0.0 < p < 1.0):
+        raise ValueError("p must be strictly between 0 and 1.")
+    a = 0.5 * df
+    lo = 0.0
+    hi = max(df + 10.0 * math.sqrt(2.0 * df), 50.0)
+    while _regularized_gamma_p(a, 0.5 * hi) < p:
+        hi *= 2.0
+    for _ in range(120):
+        mid = 0.5 * (lo + hi)
+        cdf = _regularized_gamma_p(a, 0.5 * mid)
+        if abs(cdf - p) < 1e-12 or (hi - lo) <= 1e-12 * max(1.0, mid):
+            return mid
+        if cdf < p:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
 
 
 def _evaluate_pct_metric(pct_val: float, pass_max: float, block_gt: float) -> str:
@@ -367,17 +422,24 @@ def compute_capability_confidence_intervals(
     policy_min_cpk: float = 1.33,
     z_alpha_2: float = 1.959963984540054,
 ) -> CapabilityConfidenceReport:
-    """Computes two-sided 95% confidence intervals for Cp (chi-square) and Cpk/Ppk (Bissell)."""
+    """Computes two-sided confidence intervals for Cp (exact chi-square inversion) and Cpk/Ppk (Bissell approximation)."""
     if isinstance(sample_size, bool) or not isinstance(sample_size, int) or sample_size < 2:
         raise ValueError("sample_size must be an integer >= 2.")
     cpk_val = _check_finite(cpk, "cpk")
     min_req = _check_finite(policy_min_cpk, "policy_min_cpk")
+    z_val = _check_finite(z_alpha_2, "z_alpha_2")
     if min_req <= 0.0:
         raise ValueError("policy_min_cpk must be > 0.")
+    if z_val <= 0.0:
+        raise ValueError("z_alpha_2 must be > 0.")
+
+    conf_exact = math.erf(z_val / math.sqrt(2.0))
+    alpha_half = max(1e-12, 0.5 * (1.0 - conf_exact))
+    conf_pct = conf_exact * 100.0
 
     def _bissell_bounds(est: float) -> Tuple[float, float]:
         se = math.sqrt((1.0 / (9.0 * sample_size)) + (est ** 2) / (2.0 * (sample_size - 1)))
-        return (est - z_alpha_2 * se, est + z_alpha_2 * se)
+        return (est - z_val * se, est + z_val * se)
 
     cp_val: Optional[float] = None
     cp_lcl: Optional[float] = None
@@ -385,8 +447,8 @@ def compute_capability_confidence_intervals(
     if cp is not None:
         cp_val = _check_finite(cp, "cp")
         df = sample_size - 1
-        chi2_lo = _chi2_quantile_wilson_hilferty(df, -z_alpha_2)
-        chi2_hi = _chi2_quantile_wilson_hilferty(df, +z_alpha_2)
+        chi2_lo = exact_chi2_quantile(df, alpha_half)
+        chi2_hi = exact_chi2_quantile(df, 1.0 - alpha_half)
         cp_lcl = cp_val * math.sqrt(chi2_lo / df)
         cp_ucl = cp_val * math.sqrt(chi2_hi / df)
 
@@ -404,20 +466,20 @@ def compute_capability_confidence_intervals(
     elif not lcl_ok:
         gate_status = "REVIEW_REQUIRED"
         note = (
-            f"Point estimate Cpk={cpk_val:.3f} meets {min_req:.2f}, but 95% lower confidence bound "
+            f"Point estimate Cpk={cpk_val:.3f} meets {min_req:.2f}, but {conf_pct:.1f}% lower confidence bound "
             f"Cpk_LCL={cpk_lcl:.3f} falls below {min_req:.2f} at n={sample_size}; increase sample size."
         )
     else:
         gate_status = "PASS"
         note = (
-            f"Both point estimate Cpk={cpk_val:.3f} and 95% lower bound Cpk_LCL={cpk_lcl:.3f} "
+            f"Both point estimate Cpk={cpk_val:.3f} and {conf_pct:.1f}% lower bound Cpk_LCL={cpk_lcl:.3f} "
             f"exceed policy minimum {min_req:.2f}."
         )
 
     return CapabilityConfidenceReport(
         module_version=METROLOGY_MODULE_VERSION,
         sample_size=sample_size,
-        confidence_level=0.95,
+        confidence_level=round(conf_exact, 6),
         cp_point=round(cp_val, 4) if cp_val is not None else None,
         cp_lcl_95=round(cp_lcl, 4) if cp_lcl is not None else None,
         cp_ucl_95=round(cp_ucl, 4) if cp_ucl is not None else None,

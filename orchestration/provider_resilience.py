@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, Tuple
 
 from orchestration.llm_adapter import LLMProvider, LLMProviderError, LLMRequest, LLMResponse
 
-PROVIDER_RESILIENCE_VERSION = "provider_resilience.v1.1.0"
+PROVIDER_RESILIENCE_VERSION = "provider_resilience.v1.2.0"
 
 _PERMANENT_ERROR_MARKERS: Tuple[str, ...] = (
     "api key",
@@ -106,6 +106,7 @@ class ResilientLLMProvider(LLMProvider):
         self._circuit_state = "CLOSED"
         self._consecutive_failures = 0
         self._opened_at: float | None = None
+        self._half_open_probe_in_flight: bool = False
 
         self._total_calls = 0
         self._successful_calls = 0
@@ -141,6 +142,7 @@ class ResilientLLMProvider(LLMProvider):
             )
 
     def generate(self, request: LLMRequest) -> LLMResponse:
+        is_half_open_probe = False
         with self._lock:
             self._total_calls += 1
             state = self.circuit_state
@@ -149,50 +151,78 @@ class ResilientLLMProvider(LLMProvider):
                 self._failed_calls += 1
                 raise LLMProviderError(
                     f"Circuit breaker OPEN for provider '{self._wrapped.config.provider_name}' "
-                    f"(consecutive_failures={self._consecutive_failures}). Failing closed."
+                    f"(consecutive_failures={self._consecutive_failures}). Failing closed.",
+                    is_transient=True,
                 )
+            if state == "HALF_OPEN":
+                if self._half_open_probe_in_flight:
+                    self._circuit_open_rejections += 1
+                    self._failed_calls += 1
+                    raise LLMProviderError(
+                        f"Circuit breaker HALF_OPEN probe already in flight for provider "
+                        f"'{self._wrapped.config.provider_name}'. Rejecting concurrent request.",
+                        is_transient=True,
+                    )
+                self._circuit_state = "HALF_OPEN"
+                self._half_open_probe_in_flight = True
+                is_half_open_probe = True
 
         last_exc: LLMProviderError | None = None
-        max_attempts = 1 if state == "HALF_OPEN" else (1 + self._policy.max_retries)
+        max_attempts = 1 if is_half_open_probe else (1 + self._policy.max_retries)
         t0 = self._clock()
         local_retries = 0
         is_perm = False
+        probe_released = False
 
-        for attempt in range(max_attempts):
-            if attempt > 0:
-                local_retries += 1
-                backoff = self._policy.base_backoff_s * (2 ** (attempt - 1))
-                if backoff > 0.0:
-                    self._sleep(backoff)
-            try:
-                resp = self._wrapped.generate(request)
-                elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
+        try:
+            for attempt in range(max_attempts):
+                if attempt > 0:
+                    local_retries += 1
+                    backoff = self._policy.base_backoff_s * (2 ** (attempt - 1))
+                    if backoff > 0.0:
+                        self._sleep(backoff)
+                try:
+                    resp = self._wrapped.generate(request)
+                    elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
+                    with self._lock:
+                        self._total_latency_ms += elapsed_ms
+                        self._retried_attempts += local_retries
+                        self._successful_calls += 1
+                        self._consecutive_failures = 0
+                        self._circuit_state = "CLOSED"
+                        self._opened_at = None
+                        if is_half_open_probe:
+                            self._half_open_probe_in_flight = False
+                            probe_released = True
+                    return resp
+                except LLMProviderError as exc:
+                    last_exc = exc
+                    if not is_transient_provider_error(exc):
+                        is_perm = True
+                        break
+
+            elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
+            with self._lock:
+                self._total_latency_ms += elapsed_ms
+                self._retried_attempts += local_retries
+                self._failed_calls += 1
+                if is_perm:
+                    self._permanent_failures += 1
+                self._consecutive_failures += 1
+                if is_half_open_probe:
+                    self._half_open_probe_in_flight = False
+                    probe_released = True
+                if self._consecutive_failures >= self._policy.failure_threshold or is_half_open_probe:
+                    self._circuit_state = "OPEN"
+                    self._opened_at = self._clock()
+            raise LLMProviderError(
+                f"ResilientLLMProvider failed ({'permanent' if is_perm else f'exhausted {max_attempts} attempt(s)'}) "
+                f"for '{self._wrapped.config.provider_name}': {last_exc}",
+                is_transient=not is_perm,
+            ) from last_exc
+        finally:
+            if is_half_open_probe and not probe_released:
                 with self._lock:
-                    self._total_latency_ms += elapsed_ms
-                    self._retried_attempts += local_retries
-                    self._successful_calls += 1
-                    self._consecutive_failures = 0
-                    self._circuit_state = "CLOSED"
-                    self._opened_at = None
-                return resp
-            except LLMProviderError as exc:
-                last_exc = exc
-                if not is_transient_provider_error(exc):
-                    is_perm = True
-                    break
-
-        elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
-        with self._lock:
-            self._total_latency_ms += elapsed_ms
-            self._retried_attempts += local_retries
-            self._failed_calls += 1
-            if is_perm:
-                self._permanent_failures += 1
-            self._consecutive_failures += 1
-            if self._consecutive_failures >= self._policy.failure_threshold or state == "HALF_OPEN":
-                self._circuit_state = "OPEN"
-                self._opened_at = self._clock()
-        raise LLMProviderError(
-            f"ResilientLLMProvider failed ({'permanent' if is_perm else f'exhausted {max_attempts} attempt(s)'}) "
-            f"for '{self._wrapped.config.provider_name}': {last_exc}"
-        ) from last_exc
+                    self._half_open_probe_in_flight = False
+                    self._circuit_state = "OPEN"
+                    self._opened_at = self._clock()

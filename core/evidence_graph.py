@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from engineering.commissioning import CommissioningPacket, EngineeringActionRegister
 
 EVIDENCE_GRAPH_SCHEMA_VERSION = "evidence_graph.v1"
-EVIDENCE_GRAPH_MODULE_VERSION = "evidence_graph.v1.1.0"
+EVIDENCE_GRAPH_MODULE_VERSION = "evidence_graph.v1.2.0"
 
 
 @dataclass(frozen=True)
@@ -258,44 +258,75 @@ def build_engineering_evidence_graph(
     )
 
 
-def explain_conclusion(graph: EngineeringEvidenceGraph, target_node_id: Optional[str] = None) -> Dict[str, Any]:
-    """Traverses direct AND full transitive upstream/downstream lineage for reproducible auditability."""
+def explain_conclusion(
+    graph: EngineeringEvidenceGraph,
+    target_node_id: Optional[str] = None,
+    *,
+    max_paths: int = 256,
+) -> Dict[str, Any]:
+    """Traverses direct, reachable transitive nodes, shortest paths, and all simple lineage paths."""
     root_id = target_node_id or f"run:{graph.source_run_id}"
     root = graph.get_node(root_id)
     if root is None:
         raise KeyError(f"Node '{root_id}' not found in EngineeringEvidenceGraph for {graph.source_run_id}.")
+    if max_paths < 1:
+        raise ValueError("max_paths must be >= 1.")
 
     direct_up: List[str] = []
     direct_down: List[str] = []
     parents_map: Dict[str, List[str]] = {}
     children_map: Dict[str, List[str]] = {}
     for edge in graph.edges:
-        parents_map.setdefault(edge.target_id, []).append(edge.source_id)
-        children_map.setdefault(edge.source_id, []).append(edge.target_id)
-        if edge.target_id == root_id:
+        if edge.source_id not in parents_map.setdefault(edge.target_id, []):
+            parents_map[edge.target_id].append(edge.source_id)
+        if edge.target_id not in children_map.setdefault(edge.source_id, []):
+            children_map[edge.source_id].append(edge.target_id)
+        if edge.target_id == root_id and edge.source_id not in direct_up:
             direct_up.append(edge.source_id)
-        if edge.source_id == root_id:
+        if edge.source_id == root_id and edge.target_id not in direct_down:
             direct_down.append(edge.target_id)
 
-    def _bfs(start_id: str, adj: Dict[str, List[str]]) -> Tuple[List[str], List[List[str]]]:
+    def _bfs_reachable_and_shortest(start_id: str, adj: Dict[str, List[str]]) -> Tuple[List[str], Dict[str, List[str]]]:
         visited: Set[str] = {start_id}
         ordered: List[str] = []
+        shortest: Dict[str, List[str]] = {}
         queue: List[Tuple[str, List[str]]] = [(start_id, [start_id])]
-        terminal_paths: List[List[str]] = []
         while queue:
             curr, path = queue.pop(0)
-            nxt_list = adj.get(curr, [])
-            unvisited = [n for n in nxt_list if n not in visited]
-            if not unvisited and len(path) > 1:
-                terminal_paths.append(path)
-            for nxt in unvisited:
-                visited.add(nxt)
-                ordered.append(nxt)
-                queue.append((nxt, path + [nxt]))
-        return ordered, terminal_paths
+            for nxt in adj.get(curr, []):
+                if nxt not in visited:
+                    visited.add(nxt)
+                    ordered.append(nxt)
+                    nxt_path = path + [nxt]
+                    shortest[nxt] = nxt_path
+                    queue.append((nxt, nxt_path))
+        return ordered, shortest
 
-    trans_up_ids, upstream_paths = _bfs(root_id, parents_map)
-    trans_down_ids, downstream_paths = _bfs(root_id, children_map)
+    def _enumerate_all_simple_paths(start_id: str, adj: Dict[str, List[str]]) -> Tuple[List[List[str]], bool]:
+        paths: List[List[str]] = []
+        truncated = False
+        stack: List[Tuple[str, List[str]]] = [(start_id, [start_id])]
+        while stack:
+            curr, path = stack.pop()
+            nxts = [n for n in adj.get(curr, []) if n not in path]
+            if not nxts:
+                if len(path) > 1:
+                    if len(paths) >= max_paths:
+                        truncated = True
+                        break
+                    paths.append(path)
+                continue
+            for nxt in reversed(nxts):
+                stack.append((nxt, path + [nxt]))
+        return paths, truncated
+
+    trans_up_ids, shortest_up = _bfs_reachable_and_shortest(root_id, parents_map)
+    trans_down_ids, shortest_down = _bfs_reachable_and_shortest(root_id, children_map)
+    all_up_paths, up_truncated = _enumerate_all_simple_paths(root_id, parents_map)
+    all_down_paths, down_truncated = _enumerate_all_simple_paths(root_id, children_map)
+
+    reachable_up_nodes = [asdict(graph.get_node(nid)) for nid in trans_up_ids if graph.get_node(nid)]
+    reachable_down_nodes = [asdict(graph.get_node(nid)) for nid in trans_down_ids if graph.get_node(nid)]
 
     return {
         "source_run_id": graph.source_run_id,
@@ -303,10 +334,18 @@ def explain_conclusion(graph: EngineeringEvidenceGraph, target_node_id: Optional
         "target_node": asdict(root),
         "upstream_evidence": [asdict(graph.get_node(nid)) for nid in direct_up if graph.get_node(nid)],
         "downstream_outcomes": [asdict(graph.get_node(nid)) for nid in direct_down if graph.get_node(nid)],
-        "transitive_upstream_lineage": [asdict(graph.get_node(nid)) for nid in trans_up_ids if graph.get_node(nid)],
-        "transitive_downstream_impact": [asdict(graph.get_node(nid)) for nid in trans_down_ids if graph.get_node(nid)],
-        "upstream_lineage_paths": upstream_paths,
-        "downstream_impact_paths": downstream_paths,
+        "reachable_upstream_nodes": reachable_up_nodes,
+        "reachable_downstream_nodes": reachable_down_nodes,
+        "transitive_upstream_lineage": reachable_up_nodes,
+        "transitive_downstream_impact": reachable_down_nodes,
+        "all_upstream_lineage_paths": all_up_paths,
+        "shortest_upstream_lineage_paths": shortest_up,
+        "all_downstream_impact_paths": all_down_paths,
+        "shortest_downstream_impact_paths": shortest_down,
+        "upstream_lineage_paths": all_up_paths,
+        "downstream_impact_paths": all_down_paths,
+        "upstream_paths_truncated": up_truncated,
+        "downstream_paths_truncated": down_truncated,
         "total_nodes": len(graph.nodes),
         "total_edges": len(graph.edges),
         "graph_digest_sha256": graph.graph_digest_sha256,

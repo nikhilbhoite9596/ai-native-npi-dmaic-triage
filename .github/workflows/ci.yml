@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Full Engineering, SPC, Metrology, Audit Ledger, Multi-Agent & Portability Test Suite (187 Tests)
+      - name: Run Full Engineering, SPC, Metrology, Audit Ledger, Multi-Agent & Portability Test Suite (198 Tests)
         run: python3 -m unittest discover -s tests -v
       - name: Run All Standalone, Agent, Commissioning, Evidence Graph, Metrology & Multi-Domain E2E Examples
         run: |

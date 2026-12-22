@@ -14,12 +14,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Tuple
 
 AUDIT_LEDGER_SCHEMA_VERSION = "audit_ledger.v1"
-AUDIT_LEDGER_MODULE_VERSION = "audit_ledger.v1.1.0"
+AUDIT_LEDGER_MODULE_VERSION = "audit_ledger.v1.1.1"
 GENESIS_HASH = "0" * 64
+_HEX64_RE = re.compile(r"[0-9a-fA-F]{64}")
 
 VALID_EVENT_TYPES: Tuple[str, ...] = (
     "commissioning_evaluation",
@@ -114,8 +116,8 @@ class AuditLedger:
             raise ValueError("source_run_id must be non-empty.")
         if not actor_id or not str(actor_id).strip():
             raise ValueError("actor_id must be non-empty.")
-        if not payload_digest_sha256 or len(payload_digest_sha256.strip()) != 64:
-            raise ValueError("payload_digest_sha256 must be a 64-char SHA-256 hex digest.")
+        if not isinstance(payload_digest_sha256, str) or not _HEX64_RE.fullmatch(payload_digest_sha256.strip()):
+            raise ValueError("payload_digest_sha256 must be a valid 64-char hexadecimal SHA-256 digest.")
 
         seq = len(self._entries)
         prev_hash = self.head_sha256
@@ -172,6 +174,8 @@ def verify_ledger_integrity(entries: Tuple[LedgerEntry, ...]) -> LedgerIntegrity
     expected_prev = GENESIS_HASH
 
     for idx, entry in enumerate(entries):
+        if not isinstance(entry.payload_digest_sha256, str) or not _HEX64_RE.fullmatch(entry.payload_digest_sha256):
+            violations.append(f"Entry {idx}: payload_digest_sha256 is not a valid 64-char hexadecimal SHA-256 digest.")
         if entry.sequence_index != idx:
             violations.append(
                 f"Entry {idx}: sequence_index mismatch (expected {idx}, got {entry.sequence_index})."

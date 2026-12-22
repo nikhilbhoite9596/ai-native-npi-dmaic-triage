@@ -3,7 +3,7 @@
 [![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://nikhilbhoite9596.github.io/ai-native-npi-dmaic-triage/)
 [![Python 3.10+ Stdlib](https://img.shields.io/badge/Python-3.10%2B_Zero_Deps-22c55e?style=for-the-badge)](#quick-start)
 
-An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics, SPC, Metrology & Evidence Graph Core -> Multi-Provider Resilient AI Orchestration, Structured Claim Validator & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **187 automated unit, integration, metrology, assurance, and adversarial tests**.
+An **open-source, AI-native industrial engineering and NPI commissioning platform** built by **Nikhil Bhoite** (Staff Process Engineer, Stamping). Architected as a **3-layer governed platform** (Deterministic Physics, SPC, Metrology & Evidence Graph Core -> Multi-Provider Resilient AI Orchestration, Structured Claim Validator & Adversarial Critic -> Domain-Agnostic Portability Core), the repository runs on **Python 3 standard library only** (zero external runtime dependencies) and passes **198 automated unit, integration, metrology, assurance, and adversarial tests**.
 
 ## Architecture Overview (3-Layer Governed Stack)
 
@@ -14,7 +14,7 @@ An **open-source, AI-native industrial engineering and NPI commissioning platfor
      - I-MR control chart math ($\hat{\sigma}_{\text{within}} = \overline{MR}/1.128$, Moving Range control-limit evaluation $MR_i > UCL_{MR} = 3.267\,\overline{MR}$, overall $s$ for $P_p/P_{pk}$ with `ppk_pass_min` enforcement), stability-first capability classification (`validated_capability` vs. `descriptive_only_unstable` vs. `underpowered_sample` vs. `indeterminate_zero_variance`), policy-versioned Nelson Rules 1–8, and distributional diagnostics (skewness $g_1$, excess kurtosis $g_2$, exact Jarque-Bera $\chi^2_2$ p-value, lag-1 autocorrelation $r_1$, Wheeler zero-MR gauge resolution check downgrading capability to `provisional_measurement_uncertainty`, optional strict negative lag-1 autocorrelation flagging via `strict_spc_policy()`, and direct Gage R&R coupling into SPC capability classification).
    - **Metrology Uncertainty, AIAG MSA Gage R&R & Capability CIs (`engineering/metrology_uncertainty.py`):**
      - Balanced AIAG MSA Average-and-Range Gage R&R (`evaluate_gage_rr`) computing EV, AV, PV, `%Study Variation`, `%Tolerance`, and `ndc` using an authoritative ASTM E2587 / AIAG MSA $d_2$ table ($k=2..25$, fail-closed outside range) and explicit separation of `%Tolerance` vs. `%Study Variation` acceptance policies (`acceptance_basis="tolerance"|"study_variation"|"both"`).
-     - Two-sided 95% capability confidence intervals (`compute_capability_confidence_intervals`) for both $C_p$ (Wilson-Hilferty chi-square transform) and $C_{pk}$ (Bissell / Zhang-Stenback-Wardrop), flagging small-sample borderline $C_{pk}$ when the lower 95% bound falls below policy minimum.
+     - Two-sided 95% capability confidence intervals (`compute_capability_confidence_intervals`) for both $C_p$ (exact regularized incomplete gamma chi-square inversion with dynamic confidence level) and $C_{pk}$ (Bissell / Zhang-Stenback-Wardrop), flagging small-sample borderline $C_{pk}$ when the lower 95% bound falls below policy minimum.
    - **Evidence Authenticity, Human Approval Governance, Evidence Graph & Hash-Chained Ledger (`engineering/commissioning.py`, `core/evidence_graph.py`, `core/audit_ledger.py`):**
      - 3-state commissioning gate (`PASS`, `REVIEW_REQUIRED`, `CRITICAL_BLOCK`), frozen `action_register.v1` contract with SHA-256 audit digests, future-dated calibration blocking, universal `raw_content` SHA-256 integrity binding across all evidence artifact types (`spec_sheet`, `calibration_record`, `batch_telemetry_csv`), granular per-artifact verification states (`artifact_verification_states`), equipment/part scope binding, and strict authenticity mode (`require_evidence_authenticity=True`).
      - Authorized human sign-off (`record_human_signoff`) enforcing mandatory case-insensitive separation of duties (`requested_by_id` required, `requested_by_id != approver_id`), verified packet evidence references, append-only `signoff_history` bound to `register_digest_at_signoff`, `revoke_human_signoff`, and hard block on `APPROVED` over `CRITICAL_BLOCK`.
@@ -34,7 +34,7 @@ An **open-source, AI-native industrial engineering and NPI commissioning platfor
 - **Fail-Closed & Advisory-Only:** Every output enforces `advisory_only=True` with a strict PLC/BMS write airgap. Invalid inputs, weakening policy overrides, Critic rejections, tampered digests, or provider failures fail closed to `CRITICAL_BLOCK` (`confidence=0.0`).
 - **No Unfounded Safety Claims:** This platform provides advisory engineering analysis only and makes no claim of IEC 61508, ISO 13849, or ISO 10218 safety certification.
 
-## Test Coverage Summary (187 Automated Tests, Zero External Dependencies)
+## Test Coverage Summary (198 Automated Tests, Zero External Dependencies)
 
 | Suite | Module(s) Covered | Tests |
 | :--- | :--- | ---: |
@@ -48,12 +48,13 @@ An **open-source, AI-native industrial engineering and NPI commissioning platfor
 | `test_phase_b_orchestration.py` | Phase B multi-provider adapters, Deterministic Critic, 10-scenario adversarial benchmark | 15 |
 | `test_phase_c_domain_portability.py` | Phase C `DomainRegistry`, Stamping + Data Center CDU parity & adversarial defense | 7 |
 | `test_stage2_stage3_evidence_claims.py` | Evidence SHA-256 authenticity, scope binding, separation of duties, revocation, Evidence Graph, structured `EngineeringClaim` unit normalization, 16-scenario adversarial benchmark | 16 |
+| `test_stage7_1_assurance_closure.py` | Evidence `SOURCE_METADATA_PRESENT` vs. independent `SOURCE_AUTHENTICATED`, 20-thread `HALF_OPEN` single-probe circuit breaker, diamond DAG full path enumeration, 64-char hex ledger validation, exact NIST-verified $\chi^2$ quantiles & dynamic CI, AIAG MSA 4th Ed. Gage R&R reference benchmarks | 11 |
 | `test_stage7_engineering_assurance.py` | Authoritative $d_2$ table, `%Tol` vs `%SV` separation, exact $C_p$ CI, `%`/ratio conversion & model registry, strict autocorrelation & Gage R&R SPC coupling, universal SHA-256 verification, mandatory SoD, transitive Evidence Graph lineage, HMAC ledger anchors, thread-safe permanent-error resilience | 14 |
 | `test_stages4_5_6_principal_hardening.py` | Hash-chained `AuditLedger`, `ResilientLLMProvider` circuit breaker, AIAG MSA Gage R&R, 95% Capability CIs, EV Battery 3rd industrial vertical | 14 |
 
 ## Quick Start
 ```bash
-# 1. Run all 187 unit, integration, metrology, adversarial, and portability tests
+# 1. Run all 198 unit, integration, metrology, adversarial, and portability tests
 python3 -m unittest discover -s tests -v
 
 # 2. Run End-to-End Commissioning, Multi-Agent, Portability, Evidence Graph & Principal Audit Examples

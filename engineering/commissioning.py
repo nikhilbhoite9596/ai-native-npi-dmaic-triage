@@ -22,12 +22,12 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from engineering.spc import SPCBatchResult, SPCPolicyProfile, SpecLimits, default_spc_policy, evaluate_spc_batch
 
 ACTION_REGISTER_SCHEMA_VERSION = "action_register.v1"
-COMMISSIONING_MODULE_VERSION = "commissioning.v1.2.0"
+COMMISSIONING_MODULE_VERSION = "commissioning.v1.2.1"
 
 VALID_GATE_STATES: Tuple[str, ...] = ("PASS", "REVIEW_REQUIRED", "CRITICAL_BLOCK")
 AUTHORIZED_SIGNOFF_ROLES: Tuple[str, ...] = (
@@ -96,6 +96,7 @@ class CommissioningPacket:
     policy: SPCPolicyProfile = default_spc_policy()
     max_calibration_age_days: int = 180
     require_evidence_authenticity: bool = False
+    require_raw_content_verification: bool = False
 
 
 @dataclass(frozen=True)
@@ -152,6 +153,7 @@ class EngineeringActionRegister:
     signoff_history: Tuple[HumanSignOffRecord, ...] = ()
     verified_artifact_ids: Tuple[str, ...] = ()
     artifact_verification_states: Dict[str, str] = None  # type: ignore[assignment]
+    artifact_source_authenticated: Dict[str, bool] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if not self.advisory_only:
@@ -217,6 +219,14 @@ def _owner_for_finding(code: str) -> Tuple[str, str]:
             "Quality Engineering Manager",
             "Replace mismatched evidence artifact with one bound to the exact line/equipment and part number.",
         ),
+        "commissioning_source_authentication_failed": (
+            "Quality Engineering Manager",
+            "Independent trusted source verification failed; quarantine artifact and verify origin with issuing system.",
+        ),
+        "commissioning_missing_raw_content_for_verification": (
+            "NPI Launch Engineer",
+            "Attach raw evidence payload so SHA-256 content integrity can be independently computed and verified.",
+        ),
         "commissioning_unauthenticated_evidence": (
             "NPI Launch Engineer",
             "Attach authenticated evidence metadata (content_sha256, revision, equipment/part binding) before buyoff.",
@@ -252,7 +262,11 @@ def _owner_for_finding(code: str) -> Tuple[str, str]:
     )
 
 
-def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringActionRegister:
+def evaluate_commissioning_packet(
+    packet: CommissioningPacket,
+    *,
+    source_verifier: Optional[Callable[[EvidenceArtifact], bool]] = None,
+) -> EngineeringActionRegister:
     """Evaluates a CommissioningPacket deterministically with fail-closed evidence validation."""
     eval_dt = _parse_utc(packet.evaluated_at, "packet.evaluated_at")
     gate_status = "PASS"
@@ -380,14 +394,19 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
             csv_refs = [a.artifact_id for a in by_type.get("batch_telemetry_csv", [])] or ["batch_telemetry_csv"]
             _add_action("spc_csv_validation_error", "CRITICAL_BLOCK", csv_refs, str(exc))
 
-    # 4b. Granular evidence verification states (RECEIVED -> STRUCTURALLY_VALID -> INTEGRITY_VERIFIED
-    #     -> SOURCE_AUTHENTICATED -> SCOPE_VERIFIED -> ENGINEERING_VALIDATED | FAILED_VERIFICATION)
+    # 4b. Granular evidence verification states:
+    #     STRUCTURALLY_VALID -> INTEGRITY_VERIFIED -> SOURCE_METADATA_PRESENT
+    #     -> SOURCE_AUTHENTICATED (ONLY via independent trusted source_verifier)
+    #     -> SCOPE_VERIFIED -> ENGINEERING_VALIDATED | FAILED_VERIFICATION
     artifact_states: Dict[str, str] = {}
+    artifact_source_auth: Dict[str, bool] = {}
     verified_ids: List[str] = []
 
     for art in packet.artifacts:
         state = "STRUCTURALLY_VALID"
         failed = False
+        independently_authenticated = False
+        integrity_checked = False
 
         # Content integrity verification for batch_telemetry_csv OR any artifact with raw_content
         if art.artifact_type == "batch_telemetry_csv" and art.content_sha256 is not None and spc_result is not None:
@@ -401,6 +420,7 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
                 )
             else:
                 state = "INTEGRITY_VERIFIED"
+                integrity_checked = True
         elif art.raw_content is not None and art.content_sha256 is not None:
             actual_hash = hashlib.sha256(art.raw_content.encode("utf-8")).hexdigest()
             if art.content_sha256.strip().lower() != actual_hash.lower():
@@ -413,9 +433,52 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
                 )
             else:
                 state = "INTEGRITY_VERIFIED"
+                integrity_checked = True
 
+        # Strict raw-content verification mode requires raw payload for independent hashing
+        if (
+            packet.require_raw_content_verification
+            and art.artifact_type in REQUIRED_EVIDENCE_TYPES
+            and not integrity_checked
+            and not failed
+        ):
+            failed = True
+            _add_action(
+                "commissioning_missing_raw_content_for_verification",
+                "CRITICAL_BLOCK",
+                [art.artifact_id],
+                f"Artifact '{art.artifact_id}' lacks raw_content/content_sha256 for independent hash verification",
+            )
+
+        # Metadata presence is explicitly distinguished from independent source authentication
         if not failed and art.source_record_id and art.revision:
-            state = "SOURCE_AUTHENTICATED"
+            state = "SOURCE_METADATA_PRESENT"
+
+        # Independent trusted source authentication (ONLY way to earn SOURCE_AUTHENTICATED)
+        if not failed and source_verifier is not None:
+            try:
+                is_authentic = bool(source_verifier(art))
+            except Exception as exc:
+                is_authentic = False
+                _add_action(
+                    "commissioning_source_authentication_failed",
+                    "CRITICAL_BLOCK",
+                    [art.artifact_id],
+                    f"Trusted source_verifier raised error for '{art.artifact_id}': {exc}",
+                )
+                failed = True
+            if not failed:
+                if is_authentic:
+                    independently_authenticated = True
+                    state = "SOURCE_AUTHENTICATED"
+                else:
+                    failed = True
+                    _add_action(
+                        "commissioning_source_authentication_failed",
+                        "CRITICAL_BLOCK",
+                        [art.artifact_id],
+                        f"Independent source_verifier rejected artifact '{art.artifact_id}'",
+                    )
 
         # Equipment and part scope binding
         if art.applicable_equipment_id is not None:
@@ -458,9 +521,10 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
                     "commissioning_unauthenticated_evidence",
                     "CRITICAL_BLOCK",
                     [art.artifact_id],
-                    f"Strict authenticity mode: artifact '{art.artifact_id}' missing {', '.join(missing_auth)}",
+                    f"Strict metadata/binding mode: artifact '{art.artifact_id}' missing {', '.join(missing_auth)}",
                 )
 
+        artifact_source_auth[art.artifact_id] = independently_authenticated and not failed
         if failed:
             artifact_states[art.artifact_id] = "FAILED_VERIFICATION"
         else:
@@ -503,6 +567,7 @@ def evaluate_commissioning_packet(packet: CommissioningPacket) -> EngineeringAct
         signoff_history=(),
         verified_artifact_ids=tuple(verified_ids),
         artifact_verification_states=artifact_states,
+        artifact_source_authenticated=artifact_source_auth,
     )
 
 
